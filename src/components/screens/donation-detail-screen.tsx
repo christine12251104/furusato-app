@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarIcon, MapPinIcon } from "@/components/icons";
 import { Card, PageIntro, PrimaryButton } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
+import { getDonation, updateDonation as updateDonationToSupabase } from "@/lib/donations-db";
 import { applicationDetailLabel, formatDate, formatYen } from "@/lib/format";
 import type { ApplicationStatus, DeliveryStatus, Donation, Settings } from "@/lib/types";
 
@@ -51,10 +52,12 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
 
 function StatusEditor({ donation, settings }: { donation: Donation; settings: Settings }) {
   const router = useRouter();
-  const { updateDonation } = useApp();
+  const savingRef = useRef(false);
   const [applicationStatus, setApplicationStatus] = useState(donation.applicationStatus);
   const [deliveryStatus, setDeliveryStatus] = useState(donation.deliveryStatus);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (!saved) return;
@@ -84,6 +87,7 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
           ]}
           onChange={(value) => {
             setSaved(false);
+            setSaveError("");
             setApplicationStatus(value);
           }}
         />
@@ -101,6 +105,7 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
               ]}
               onChange={(value) => {
                 setSaved(false);
+                setSaveError("");
                 setDeliveryStatus(value);
               }}
             />
@@ -112,17 +117,37 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
           変更内容: {changes.join(" / ")}
         </p>
       ) : null}
+      {saveError ? <p className="text-xs text-danger">{saveError}</p> : null}
       <div className="flex justify-end">
         <PrimaryButton
           type="button"
-          disabled={!saved && changes.length === 0}
+          disabled={saving || (!saved && changes.length === 0)}
           onClick={() => {
-            updateDonation({
-              ...donation,
+            if (savingRef.current || saved) return;
+            savingRef.current = true;
+            setSaving(true);
+            setSaveError("");
+            void updateDonationToSupabase(donation.id, {
+              date: donation.date,
+              municipality: donation.municipality,
+              amount: donation.amount,
+              hasGift: donation.hasGift,
+              giftName: donation.giftName,
+              expectedArrival: donation.expectedArrival,
+              portal: donation.portal,
+              memo: donation.memo,
               applicationStatus,
               deliveryStatus: donation.hasGift ? deliveryStatus : donation.deliveryStatus,
+            }).then((result) => {
+              if (!result.ok) {
+                savingRef.current = false;
+                setSaving(false);
+                setSaveError(result.message);
+                return;
+              }
+              setSaving(false);
+              setSaved(true);
             });
-            setSaved(true);
           }}
           className="px-5 py-2 text-sm"
         >
@@ -135,10 +160,38 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
 
 export function DonationDetailScreen() {
   const params = useParams<{ id: string }>();
-  const { donations, settings } = useApp();
-  const donation = donations.find((item) => item.id === params.id);
+  const { settings, settingsLoading, settingsError } = useApp();
+  const [donation, setDonation] = useState<Donation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getDonation(params.id).then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setDonation(null);
+        setLoadError(result.message);
+      } else {
+        setDonation(result.data);
+        setLoadError("");
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
+  if (loading) {
+    return <div className="px-4 py-10 text-sm text-muted md:px-10">読み込み中</div>;
+  }
 
   if (!donation) {
+    if (loadError !== "寄附が見つかりません") {
+      return <div className="px-4 py-10 text-sm text-danger md:px-10">{loadError}</div>;
+    }
     return (
       <div className="px-4 py-10 text-sm text-muted md:px-10">
         寄附が見つかりません。{" "}
@@ -186,7 +239,15 @@ export function DonationDetailScreen() {
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="text-sm font-bold text-ink">ステータス</h2>
-        <StatusEditor key={donation.id} donation={donation} settings={settings} />
+        {settingsLoading ? (
+          <p className="text-sm text-muted">読み込み中</p>
+        ) : settingsError ? (
+          <p role="alert" className="text-sm text-danger">
+            {settingsError}
+          </p>
+        ) : (
+          <StatusEditor key={donation.id} donation={donation} settings={settings} />
+        )}
       </Card>
 
       <Card className="p-5">

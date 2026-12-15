@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { CalendarIcon } from "@/components/icons";
 import { Card, PageIntro, PrimaryButton } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
+import { listAnnualSettingYears } from "@/lib/annual-settings-db";
+import { listDonations } from "@/lib/donations-db";
 import { donationYear, formatDate, formatYen, methodName } from "@/lib/format";
 import type { Donation } from "@/lib/types";
 
@@ -49,22 +51,52 @@ export function DonationsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const statusFilter = statusFilterFrom(params.get("status"));
-  const { donations, settings } = useApp();
-  const [year, setYear] = useState(settings.fiscalYear);
+  const { settings, selectedYear, settingsLoading, settingsError, selectYear } = useApp();
+  const [donations, setDonations] = useState<Donation[]>([]);
+  const [settingYears, setSettingYears] = useState<number[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortAscending, setSortAscending] = useState(false);
 
   useEffect(() => {
-    setYear(settings.fiscalYear);
-  }, [settings.fiscalYear]);
+    let active = true;
+    listDonations().then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setDonations([]);
+        setLoadError(result.message);
+      } else {
+        setDonations(result.data);
+        setLoadError("");
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    listAnnualSettingYears().then((result) => {
+      if (!active) return;
+      setSettingYears(result.ok ? result.data : []);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const years = [
     ...new Set(
-      [settings.fiscalYear, ...donations.map((item) => donationYear(item.date)).filter((value): value is number => value !== null)],
+      [selectedYear, ...settingYears, ...donations.map((item) => donationYear(item.date))].filter(
+        (value): value is number => value !== null,
+      ),
     ),
   ].sort((a, b) => b - a);
 
-  const yearDonations = donations.filter((item) => donationYear(item.date) === year);
+  const yearDonations = donations.filter((item) => donationYear(item.date) === selectedYear);
   const counts = {
     all: yearDonations.length,
     unsubmitted: yearDonations.filter((item) => matchesFilter(item, "unsubmitted")).length,
@@ -99,15 +131,19 @@ export function DonationsScreen() {
           </Link>
         }
       />
+      {selectedYear === null ? (
+        <p className="text-sm text-muted">読み込み中</p>
+      ) : (
+      <>
       <div className="mb-4 flex flex-col gap-3">
-        <h2 className="px-1 text-sm font-bold text-ink">寄附履歴 ({year}年)</h2>
+        <h2 className="px-1 text-sm font-bold text-ink">寄附履歴 ({selectedYear}年)</h2>
         <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-bold text-ink">
               <CalendarIcon className="size-3.5 text-muted" />
               <select
                 aria-label="対象年"
-                value={year}
-                onChange={(event) => setYear(Number(event.target.value))}
+                value={selectedYear}
+                onChange={(event) => selectYear(Number(event.target.value))}
                 className="bg-transparent pr-1 font-bold outline-none"
               >
                 {years.map((value) => (
@@ -140,6 +176,11 @@ export function DonationsScreen() {
             })}
         </div>
       </div>
+      {settingsError ? (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {settingsError}
+        </p>
+      ) : null}
 
       <p className="mb-2 text-[11px] font-medium text-muted md:hidden">表は横にスクロールできます</p>
       <Card className="overflow-hidden">
@@ -165,19 +206,31 @@ export function DonationsScreen() {
                   ascending={sortAscending}
                   onClick={() => toggleSort("amount")}
                 />
-                <th scope="col" className="px-4 py-3 font-bold" title={methodName(settings.method)}>
-                  {methodName(settings.method)}
+                <th scope="col" className="px-4 py-3 font-bold" title={settingsLoading || settingsError ? undefined : methodName(settings.method)}>
+                  {settingsLoading || settingsError ? "申請" : methodName(settings.method)}
                 </th>
                 <th scope="col" className="px-4 py-3 font-bold">
                   返礼品到着
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-bold">
-                  詳細
+                  操作
                 </th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-sm text-muted">
+                    読み込み中
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-sm text-danger">
+                    {loadError}
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-sm text-muted">
                     該当する寄附はありません。
@@ -214,7 +267,7 @@ export function DonationsScreen() {
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right text-xs font-bold whitespace-nowrap text-accent">
-                      詳細
+                      詳細を見る
                       <span aria-hidden="true"> ›</span>
                     </td>
                   </tr>
@@ -225,6 +278,8 @@ export function DonationsScreen() {
         </div>
         <p className="border-t border-line px-4 py-3 text-xs text-muted">全{rows.length}件を表示</p>
       </Card>
+      </>
+      )}
     </div>
   );
 }

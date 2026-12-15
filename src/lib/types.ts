@@ -27,7 +27,6 @@ export type Settings = {
 export type Account = {
   nickname: string;
   email: string;
-  password: string;
 };
 
 export type DonationFormValues = {

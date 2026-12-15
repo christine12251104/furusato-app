@@ -42,19 +42,25 @@ function chromeFor(pathname: string) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { ready, sessionEmail, account, signOut } = useApp();
-  const nickname = account?.nickname?.trim() || "アカウント";
+  const { authReady, authUser, signOut } = useApp();
+  const metadataNickname = authUser?.user_metadata.nickname;
+  const nickname =
+    (typeof metadataNickname === "string" ? metadataNickname.trim() : "") ||
+    "アカウント";
   const chrome = chromeFor(pathname);
   const mobileDetailHeader = Boolean(chrome.back && chrome.edit);
   const mobileMenu = chrome.menu || mobileDetailHeader;
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const signingOutRef = useRef(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const mobileAccountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (ready && !sessionEmail) router.replace("/signin");
-  }, [ready, router, sessionEmail]);
+    if (authReady && !authUser) router.replace("/signin");
+  }, [authReady, authUser, router]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -72,8 +78,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("mousedown", closeOnOutside);
   }, [accountMenuOpen]);
 
-  function logOut() {
-    signOut();
+  async function logOut() {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSignOutError("");
+    const result = await signOut();
+    if (!result.ok) {
+      setSignOutError(result.message);
+      signingOutRef.current = false;
+      setSigningOut(false);
+      return;
+    }
     router.replace("/signin");
   }
 
@@ -86,16 +102,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         role="menuitem"
-        className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm font-bold text-ink hover:bg-blush"
+        disabled={signingOut}
+        className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm font-bold text-ink hover:bg-blush disabled:cursor-not-allowed disabled:opacity-60"
         onClick={logOut}
       >
         <LogOutIcon className="size-4" />
         ログアウト
       </button>
+      {signOutError ? <p className="px-4 py-2 text-xs text-danger">{signOutError}</p> : null}
     </div>
   );
 
-  if (!ready || !sessionEmail) {
+  if (!authReady || !authUser) {
     return <div className="min-h-dvh bg-canvas" />;
   }
 

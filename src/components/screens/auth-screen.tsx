@@ -2,20 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo, PrimaryButton, TextField } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
 
 export function SignInScreen() {
   const router = useRouter();
-  const { ready, sessionEmail, signIn } = useApp();
+  const { ready, authReady, authUser, signIn } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
-    if (ready && sessionEmail) router.replace("/home");
-  }, [ready, router, sessionEmail]);
+    if (authReady && authUser) router.replace("/home");
+  }, [authReady, authUser, router]);
 
   return (
     <AuthLayout title="ログイン">
@@ -23,11 +25,16 @@ export function SignInScreen() {
       <div className="rounded-3xl border border-line bg-white p-6 shadow-card">
       <form
         className="flex flex-col gap-5"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          const message = signIn(email, password);
+          if (submittingRef.current) return;
+          submittingRef.current = true;
+          setSubmitting(true);
+          const message = await signIn(email, password);
           if (message) {
             setError(message);
+            submittingRef.current = false;
+            setSubmitting(false);
             return;
           }
           router.push("/home");
@@ -56,7 +63,7 @@ export function SignInScreen() {
           />
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <PrimaryButton type="submit" disabled={!ready}>
+        <PrimaryButton type="submit" disabled={!ready || submitting}>
             ログインする
           </PrimaryButton>
       </form>
@@ -68,16 +75,19 @@ export function SignInScreen() {
 
 export function SignUpScreen() {
   const router = useRouter();
-  const { ready, sessionEmail, signUp } = useApp();
+  const { ready, authReady, authUser, signUp } = useApp();
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
-    if (ready && sessionEmail) router.replace("/home");
-  }, [ready, router, sessionEmail]);
+    if (authReady && authUser) router.replace("/home");
+  }, [authReady, authUser, router]);
 
   return (
     <AuthLayout title="新規登録">
@@ -85,30 +95,52 @@ export function SignUpScreen() {
       <div className="rounded-3xl border border-line bg-white p-6 shadow-card">
       <form
         className="flex flex-col gap-[18px]"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
+          if (submittingRef.current) return;
           const trimmedNickname = nickname.trim();
           if (!trimmedNickname) {
+            setNotice("");
             setError("ニックネームを入力してください");
             return;
           }
           if (trimmedNickname.length > 20) {
+            setNotice("");
             setError("ニックネームは20文字以内で入力してください");
             return;
           }
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setNotice("");
             setError("メールアドレスの形式を確認してください");
             return;
           }
           if (!/^[A-Za-z0-9]{8,}$/.test(password)) {
+            setNotice("");
             setError("パスワードは半角英数字8文字以上で入力してください");
             return;
           }
           if (password !== confirm) {
+            setNotice("");
             setError("パスワード（確認）が一致しません");
             return;
           }
-          signUp(email, password, trimmedNickname);
+          submittingRef.current = true;
+          setSubmitting(true);
+          setError("");
+          setNotice("");
+          const result = await signUp(email, password, trimmedNickname);
+          if (result.status === "error") {
+            setError(result.message);
+            submittingRef.current = false;
+            setSubmitting(false);
+            return;
+          }
+          if (result.status === "confirm-email") {
+            setNotice("確認メールを送信しました。メール内のリンクを開いて、メールアドレスの確認を完了してください。");
+            submittingRef.current = false;
+            setSubmitting(false);
+            return;
+          }
           router.push("/home");
         }}
       >
@@ -157,7 +189,8 @@ export function SignUpScreen() {
           />
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <PrimaryButton type="submit" disabled={!ready}>
+        {notice ? <p className="text-sm font-medium text-accent">{notice}</p> : null}
+        <PrimaryButton type="submit" disabled={!ready || submitting}>
             新規登録する
           </PrimaryButton>
       </form>

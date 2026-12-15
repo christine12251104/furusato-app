@@ -6,12 +6,12 @@ import { useApp } from "@/lib/app-context";
 
 export function IndexRedirect() {
   const router = useRouter();
-  const { ready, sessionEmail } = useApp();
+  const { authReady, authUser } = useApp();
 
   useEffect(() => {
-    if (!ready) return;
-    router.replace(sessionEmail ? "/home" : "/signin");
-  }, [ready, router, sessionEmail]);
+    if (!authReady) return;
+    router.replace(authUser ? "/home" : "/signin");
+  }, [authReady, authUser, router]);
 
   return <div className="min-h-dvh bg-canvas" />;
 }
