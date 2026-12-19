@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/lib/database.types";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -10,7 +11,7 @@ export async function proxy(request: NextRequest) {
     throw new Error("Supabaseの公開用環境変数が設定されていません");
   }
 
-  const supabase = createServerClient(url, key, {
+  const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

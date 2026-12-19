@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DonationForm } from "@/components/donation-form";
-import { deleteDonation, getDonation, updateDonation as updateDonationToSupabase } from "@/lib/donations-db";
+import { deleteDonation, getDonation, updateDonation } from "@/lib/donations-db";
 import type { Donation, DonationFormValues } from "@/lib/types";
 
 export function EditDonationScreen() {
@@ -18,10 +18,15 @@ export function EditDonationScreen() {
   const [saved, setSaved] = useState(false);
   const savingRef = useRef(false);
   const deletingRef = useRef(false);
+  const [requestedId, setRequestedId] = useState(params.id);
+
+  if (requestedId !== params.id) {
+    setRequestedId(params.id);
+    setLoading(true);
+  }
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     getDonation(params.id).then((result) => {
       if (!active) return;
       if (!result.ok) {
@@ -69,7 +74,7 @@ export function EditDonationScreen() {
     savingRef.current = true;
     setSaving(true);
     setActionError("");
-    void updateDonationToSupabase(current.id, {
+    void updateDonation(current.id, {
       date: values.date,
       municipality: values.municipality.trim(),
       amount: Number(values.amount),

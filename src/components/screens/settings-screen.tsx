@@ -66,6 +66,15 @@ export function SettingsScreen() {
   const [nicknameFailed, setNicknameFailed] = useState(false);
   const [savingNickname, setSavingNickname] = useState(false);
   const savingNicknameRef = useRef(false);
+  const [requestedYear, setRequestedYear] = useState(selectedYear);
+
+  if (requestedYear !== selectedYear) {
+    setRequestedYear(selectedYear);
+    if (selectedYear !== null) {
+      setLoading(true);
+      setLoadError("");
+    }
+  }
 
   function patch(partial: Partial<Settings>) {
     setSaved(false);
@@ -75,8 +84,6 @@ export function SettingsScreen() {
   useEffect(() => {
     if (selectedYear === null) return;
     let active = true;
-    setLoading(true);
-    setLoadError("");
     getAnnualSettings(selectedYear).then((result) => {
       if (!active) return;
       const fallback = { ...defaultSettings, fiscalYear: selectedYear };

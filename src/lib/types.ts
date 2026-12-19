@@ -24,11 +24,6 @@ export type Settings = {
   channel: ApplicationChannel;
 };
 
-export type Account = {
-  nickname: string;
-  email: string;
-};
-
 export type DonationFormValues = {
   date: string;
   municipality: string;

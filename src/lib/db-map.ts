@@ -6,8 +6,13 @@ export type DonationInput = Omit<Donation, "id">;
 
 const LOGIN_MESSAGE = "ログインが必要です";
 const INPUT_MESSAGE = "入力内容を確認してください";
-const NETWORK_MESSAGE = "保存できませんでした。通信を確認してください";
+const READ_NETWORK_MESSAGE = "読み込めませんでした。通信を確認してください";
+const SAVE_NETWORK_MESSAGE = "保存できませんでした。通信を確認してください";
+const DELETE_NETWORK_MESSAGE = "削除できませんでした。通信を確認してください";
+export const AUTH_NETWORK_MESSAGE = "通信に失敗しました。ネットワークを確認してもう一度お試しください";
 const NOT_FOUND_MESSAGE = "寄附が見つかりません";
+
+export type DbIo = "read" | "save" | "delete";
 
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -46,7 +51,13 @@ export function inputResult(): DbResult<never> {
   return { ok: false, message: INPUT_MESSAGE };
 }
 
-export function dbFailureMessage(error: { code?: string; message?: string } | null): string {
+function networkMessage(operation: DbIo): string {
+  if (operation === "read") return READ_NETWORK_MESSAGE;
+  if (operation === "delete") return DELETE_NETWORK_MESSAGE;
+  return SAVE_NETWORK_MESSAGE;
+}
+
+export function dbFailureMessage(error: { code?: string; message?: string } | null, operation: DbIo): string {
   const code = error?.code ?? "";
   const message = error?.message ?? "";
   if (
@@ -60,11 +71,15 @@ export function dbFailureMessage(error: { code?: string; message?: string } | nu
   if (code === "23502" || code === "23514" || code === "22P02" || code === "23503" || code === "22003") {
     return INPUT_MESSAGE;
   }
-  return NETWORK_MESSAGE;
+  return networkMessage(operation);
 }
 
-export function failureFrom(error: { code?: string; message?: string } | null): DbResult<never> {
-  return { ok: false, message: dbFailureMessage(error) };
+export function failureFrom(error: { code?: string; message?: string } | null, operation: DbIo): DbResult<never> {
+  return { ok: false, message: dbFailureMessage(error, operation) };
+}
+
+export function networkResult(operation: DbIo): DbResult<never> {
+  return { ok: false, message: networkMessage(operation) };
 }
 
 function emptyToNull(value: string): string | null {
@@ -184,12 +199,14 @@ export type AnnualSettingsWriteRow = {
   application_method: boolean;
 };
 
+// filing_method: true = ワンストップ、false = 確定申告
 function methodFrom(value: unknown): ApplicationMethod | null {
   if (value === true) return "onestop";
   if (value === false) return "tax-return";
   return null;
 }
 
+// application_method: true = 紙、false = オンライン
 function channelFrom(value: unknown): ApplicationChannel | null {
   if (value === true) return "paper";
   if (value === false) return "online";

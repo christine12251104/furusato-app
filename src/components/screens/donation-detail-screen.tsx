@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarIcon, MapPinIcon } from "@/components/icons";
 import { Card, PageIntro, PrimaryButton } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
-import { getDonation, updateDonation as updateDonationToSupabase } from "@/lib/donations-db";
+import { getDonation, updateDonation } from "@/lib/donations-db";
 import { applicationDetailLabel, formatDate, formatYen } from "@/lib/format";
 import type { ApplicationStatus, DeliveryStatus, Donation, Settings } from "@/lib/types";
 
@@ -127,7 +127,7 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
             savingRef.current = true;
             setSaving(true);
             setSaveError("");
-            void updateDonationToSupabase(donation.id, {
+            void updateDonation(donation.id, {
               date: donation.date,
               municipality: donation.municipality,
               amount: donation.amount,
@@ -164,10 +164,15 @@ export function DonationDetailScreen() {
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [requestedId, setRequestedId] = useState(params.id);
+
+  if (requestedId !== params.id) {
+    setRequestedId(params.id);
+    setLoading(true);
+  }
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     getDonation(params.id).then((result) => {
       if (!active) return;
       if (!result.ok) {

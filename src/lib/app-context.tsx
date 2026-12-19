@@ -2,11 +2,12 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
-import { getAnnualSettings } from "@/lib/annual-settings-db";
-import { donationYearFromInput } from "@/lib/db-map";
-import { emptyState, loadSelectedYear, loadState, saveSelectedYear, saveState, type PersistedState } from "@/lib/storage";
+import { getAnnualSettings, listAnnualSettingYears } from "@/lib/annual-settings-db";
+import { donationYearFromInput, type DbResult } from "@/lib/db-map";
+import { listDonations } from "@/lib/donations-db";
+import { donationYear } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
-import { defaultSettings, type Donation, type Settings } from "@/lib/types";
+import { defaultSettings, type Settings } from "@/lib/types";
 
 export type SignUpResult =
   | { status: "signed-in" }
@@ -41,8 +42,6 @@ type AppContextValue = {
   ready: boolean;
   authReady: boolean;
   authUser: User | null;
-  account: PersistedState["account"];
-  donations: Donation[];
   settings: Settings;
   selectedYear: number | null;
   settingsLoading: boolean;
@@ -52,14 +51,17 @@ type AppContextValue = {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, nickname: string) => Promise<SignUpResult>;
   signOut: () => Promise<SignOutResult>;
-  saveSettings: (settings: Settings) => void;
-  addDonation: (donation: Donation) => void;
-  updateDonation: (donation: Donation) => void;
-  removeDonation: (id: string) => void;
 };
 
+type AppState = {
+  settings: Settings;
+};
+
+function emptyState(): AppState {
+  return { settings: defaultSettings };
+}
+
 let current = emptyState();
-let loaded = false;
 const listeners = new Set<() => void>();
 const serverSnapshot = emptyState();
 
@@ -68,23 +70,9 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function emit(next: PersistedState) {
-  current = next;
-  saveState(next);
-  listeners.forEach((listener) => listener());
-}
-
 function writeSettings(settings: Settings) {
   current = { ...getSnapshot(), settings };
   listeners.forEach((listener) => listener());
-}
-
-function initialSelectedYear() {
-  const stored = loadSelectedYear();
-  if (stored !== null) return stored;
-  const fromSettings = donationYearFromInput(loadState().settings.fiscalYear);
-  if (fromSettings !== null) return fromSettings;
-  return defaultSettings.fiscalYear;
 }
 
 function settingsForYear(year: number, settings: Settings | null): Settings {
@@ -92,11 +80,29 @@ function settingsForYear(year: number, settings: Settings | null): Settings {
   return { ...defaultSettings, fiscalYear: year };
 }
 
-function getSnapshot() {
-  if (!loaded) {
-    current = loadState();
-    loaded = true;
+function yearsFromDonations(donations: { date: string }[]) {
+  const years: number[] = [];
+  for (const item of donations) {
+    const raw = donationYear(item.date);
+    const year = raw === null ? null : donationYearFromInput(raw);
+    if (year !== null && !years.includes(year)) years.push(year);
   }
+  return years;
+}
+
+async function resolveInitialYear(): Promise<DbResult<number>> {
+  const [settingYears, donations] = await Promise.all([listAnnualSettingYears(), listDonations()]);
+  if (!settingYears.ok && !donations.ok) return settingYears;
+
+  const years = [
+    ...(settingYears.ok ? settingYears.data : []),
+    ...(donations.ok ? yearsFromDonations(donations.data) : []),
+  ];
+  if (years.length === 0) return { ok: true, data: defaultSettings.fiscalYear };
+  return { ok: true, data: Math.max(...years) };
+}
+
+function getSnapshot() {
   return current;
 }
 
@@ -118,9 +124,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState("");
+  const [yearForUserId, setYearForUserId] = useState<string | null>(null);
   const authGeneration = useRef(0);
   const settingsGeneration = useRef(0);
   const settingsUserId = authUser?.id ?? null;
+
+  if (authReady && yearForUserId !== settingsUserId) {
+    setYearForUserId(settingsUserId);
+    setSelectedYear(null);
+    setSettingsLoading(settingsUserId !== null);
+    setSettingsError("");
+  }
 
   function fetchAnnualSettings(year: number, generation: number, isActive: () => boolean) {
     setSettingsLoading(true);
@@ -137,6 +151,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSettingsLoading(false);
     });
   }
+
+  useEffect(() => {
+    window.localStorage.removeItem("furulog-state-v1");
+    window.localStorage.removeItem("furulog-selected-year");
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -175,9 +194,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!authReady || !settingsUserId) return;
     let active = true;
     const generation = settingsGeneration.current;
-    const year = initialSelectedYear();
-    setSelectedYear(year);
-    fetchAnnualSettings(year, generation, () => active);
+    resolveInitialYear().then((resolved) => {
+      if (!active || settingsGeneration.current !== generation) return;
+      const year = resolved.ok ? resolved.data : defaultSettings.fiscalYear;
+      setSelectedYear(year);
+      if (!resolved.ok) {
+        setSettingsError(resolved.message);
+        setSettingsLoading(false);
+        return;
+      }
+      getAnnualSettings(year).then((result) => {
+        if (!active || settingsGeneration.current !== generation) return;
+        if (!result.ok) {
+          setSettingsError(result.message);
+          setSettingsLoading(false);
+          return;
+        }
+        writeSettings(settingsForYear(year, result.data));
+        setSettingsError("");
+        setSettingsLoading(false);
+      });
+    });
     return () => {
       active = false;
     };
@@ -188,8 +225,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ready,
       authReady,
       authUser,
-      account: state.account,
-      donations: state.donations,
       settings: state.settings,
       selectedYear,
       settingsLoading,
@@ -201,7 +236,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         settingsGeneration.current += 1;
         const generation = settingsGeneration.current;
         setSelectedYear(valid);
-        saveSelectedYear(valid);
         fetchAnnualSettings(valid, generation, () => true);
       },
       replaceSettings(settings) {
@@ -210,7 +244,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         writeSettings(settings);
         if (year !== null) {
           setSelectedYear(year);
-          saveSelectedYear(year);
         }
         setSettingsError("");
         setSettingsLoading(false);
@@ -234,7 +267,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const { data, error } = await createClient().auth.signUp({
             email: normalized,
             password,
-            options: { data: { nickname: nickname.trim() } },
+            options: {
+              emailRedirectTo: `${window.location.origin}/auth/callback`,
+              data: { nickname: nickname.trim() },
+            },
           });
           if (error) return { status: "error" as const, message: signUpErrorMessage(error) };
           if (!data.session) return { status: "confirm-email" as const };
@@ -252,24 +288,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return { ok: false as const, message: failed };
         }
         return { ok: true as const };
-      },
-      saveSettings(settings) {
-        emit({ ...getSnapshot(), settings });
-      },
-      addDonation(donation) {
-        const snapshot = getSnapshot();
-        emit({ ...snapshot, donations: [donation, ...snapshot.donations] });
-      },
-      updateDonation(donation) {
-        const snapshot = getSnapshot();
-        emit({
-          ...snapshot,
-          donations: snapshot.donations.map((item) => (item.id === donation.id ? donation : item)),
-        });
-      },
-      removeDonation(id) {
-        const snapshot = getSnapshot();
-        emit({ ...snapshot, donations: snapshot.donations.filter((item) => item.id !== id) });
       },
     }),
     [ready, authReady, authUser, state, selectedYear, settingsLoading, settingsError],

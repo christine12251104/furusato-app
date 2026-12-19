@@ -5,14 +5,14 @@ import {
   donationFromRow,
   donationIdFromRoute,
   donationToRow,
+  AUTH_NETWORK_MESSAGE,
   failureFrom,
   inputResult,
+  networkResult,
   notFoundResult,
 } from "@/lib/db-map";
 import { createClient } from "@/lib/supabase/client";
 import type { Donation } from "@/lib/types";
-
-const NETWORK_MESSAGE = "保存できませんでした。通信を確認してください";
 
 async function requireUserId(): Promise<DbResult<string>> {
   try {
@@ -20,7 +20,7 @@ async function requireUserId(): Promise<DbResult<string>> {
     if (error || !data.user) return { ok: false, message: "ログインが必要です" };
     return { ok: true, data: data.user.id };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return { ok: false, message: AUTH_NETWORK_MESSAGE };
   }
 }
 
@@ -36,7 +36,7 @@ export async function listDonations(): Promise<DbResult<Donation[]>> {
 
   try {
     const { data, error } = await createClient().from("donations").select("*").eq("user_id", user.data);
-    if (error) return failureFrom(error);
+    if (error) return failureFrom(error, "read");
     if (!Array.isArray(data)) return inputResult();
     const donations: Donation[] = [];
     for (const row of data) {
@@ -46,7 +46,7 @@ export async function listDonations(): Promise<DbResult<Donation[]>> {
     }
     return { ok: true, data: donations };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return networkResult("read");
   }
 }
 
@@ -64,13 +64,13 @@ export async function getDonation(id: string): Promise<DbResult<Donation>> {
       .eq("id", numericId)
       .eq("user_id", user.data)
       .maybeSingle();
-    if (error) return failureFrom(error);
+    if (error) return failureFrom(error, "read");
     if (!data) return notFoundResult();
     const donation = donationFromRow(data);
     if (!donation) return inputResult();
     return { ok: true, data: donation };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return networkResult("read");
   }
 }
 
@@ -82,12 +82,12 @@ export async function createDonation(input: DonationInput): Promise<DbResult<Don
 
   try {
     const { data, error } = await createClient().from("donations").insert(row.data).select("*").single();
-    if (error) return failureFrom(error);
+    if (error) return failureFrom(error, "save");
     const donation = donationFromRow(data);
     if (!donation) return inputResult();
     return { ok: true, data: donation };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return networkResult("save");
   }
 }
 
@@ -120,13 +120,13 @@ export async function updateDonation(id: string, input: DonationInput): Promise<
       .eq("user_id", user.data)
       .select("*")
       .maybeSingle();
-    if (error) return failureFrom(error);
+    if (error) return failureFrom(error, "save");
     if (!data) return notFoundResult();
     const donation = donationFromRow(data);
     if (!donation) return inputResult();
     return { ok: true, data: donation };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return networkResult("save");
   }
 }
 
@@ -144,10 +144,10 @@ export async function deleteDonation(id: string): Promise<DbResult<null>> {
       .eq("id", numericId)
       .eq("user_id", user.data)
       .select("id");
-    if (error) return failureFrom(error);
+    if (error) return failureFrom(error, "delete");
     if (!Array.isArray(data) || data.length === 0) return notFoundResult();
     return { ok: true, data: null };
   } catch {
-    return { ok: false, message: NETWORK_MESSAGE };
+    return networkResult("delete");
   }
 }

@@ -52,20 +52,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobileMenu = chrome.menu || mobileDetailHeader;
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const signingOutRef = useRef(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const mobileAccountRef = useRef<HTMLDivElement>(null);
 
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+    setAccountMenuOpen(false);
+  }
+
   useEffect(() => {
     if (authReady && !authUser) router.replace("/signin");
   }, [authReady, authUser, router]);
-
-  useEffect(() => {
-    setMenuOpen(false);
-    setAccountMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
