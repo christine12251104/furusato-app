@@ -7,11 +7,12 @@ import { Card, FieldLabel, PageIntro, PrimaryButton, TextField } from "@/compone
 import { useApp } from "@/lib/app-context";
 import { getAnnualSettings, saveAnnualSettings } from "@/lib/annual-settings-db";
 import { createClient } from "@/lib/supabase/client";
-import { defaultSettings, type ApplicationChannel, type ApplicationMethod, type Settings } from "@/lib/types";
+import { defaultAnnualSettings, type AnnualSettings, type ApplicationChannel, type ApplicationMethod } from "@/lib/types";
 
-function currentNickname(metadata: unknown) {
-  if (typeof metadata === "string" && metadata.trim()) return metadata.trim();
-  return "";
+function nicknameFromMetadata(metadata: unknown): string {
+  if (typeof metadata !== "object" || metadata === null || !("nickname" in metadata)) return "";
+  const nickname: unknown = metadata.nickname;
+  return typeof nickname === "string" ? nickname.trim() : "";
 }
 
 function RadioCard({
@@ -50,8 +51,8 @@ function RadioCard({
 
 export function SettingsScreen() {
   const router = useRouter();
-  const { selectedYear, replaceSettings, signOut, authUser } = useApp();
-  const [draft, setDraft] = useState<Settings>(defaultSettings);
+  const { selectedYear, replaceAnnualSettings, signOut, authUser } = useApp();
+  const [draft, setDraft] = useState<AnnualSettings>(defaultAnnualSettings);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -61,7 +62,7 @@ export function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const signingOutRef = useRef(false);
-  const [nickname, setNickname] = useState(() => currentNickname(authUser?.user_metadata.nickname));
+  const [nickname, setNickname] = useState(() => nicknameFromMetadata(authUser?.user_metadata));
   const [nicknameMessage, setNicknameMessage] = useState("");
   const [nicknameFailed, setNicknameFailed] = useState(false);
   const [savingNickname, setSavingNickname] = useState(false);
@@ -76,7 +77,7 @@ export function SettingsScreen() {
     }
   }
 
-  function patch(partial: Partial<Settings>) {
+  function patch(partial: Partial<AnnualSettings>) {
     setSaved(false);
     setDraft((current) => ({ ...current, ...partial }));
   }
@@ -86,7 +87,7 @@ export function SettingsScreen() {
     let active = true;
     getAnnualSettings(selectedYear).then((result) => {
       if (!active) return;
-      const fallback = { ...defaultSettings, fiscalYear: selectedYear };
+      const fallback = { ...defaultAnnualSettings, donationYear: selectedYear };
       if (!result.ok) {
         setDraft(fallback);
         setLoadError(result.message);
@@ -113,21 +114,21 @@ export function SettingsScreen() {
       onSubmit={(event) => {
         event.preventDefault();
         if (loading || savingRef.current || saved) return;
-        const fiscalYear = Number(draft.fiscalYear);
+        const donationYear = Number(draft.donationYear);
         const limit = Number(draft.limit);
-        if (!Number.isInteger(fiscalYear) || fiscalYear < 2000 || fiscalYear > 32767) return;
+        if (!Number.isInteger(donationYear) || donationYear < 2000 || donationYear > 32767) return;
         if (!Number.isSafeInteger(limit) || limit < 0) return;
         savingRef.current = true;
         setSaving(true);
         setSaveError("");
-        void saveAnnualSettings({ ...draft, fiscalYear, limit }).then((result) => {
+        void saveAnnualSettings({ ...draft, donationYear, limit }).then((result) => {
           if (!result.ok) {
             savingRef.current = false;
             setSaving(false);
             setSaveError(result.message);
             return;
           }
-          replaceSettings(result.data);
+          replaceAnnualSettings(result.data);
           setSaving(false);
           setSaved(true);
         });
@@ -216,9 +217,9 @@ export function SettingsScreen() {
           <FieldLabel>対象年</FieldLabel>
           <TextField
             inputMode="numeric"
-            value={draft.fiscalYear}
+            value={draft.donationYear}
             placeholder="例: 2026"
-            onChange={(event) => patch({ fiscalYear: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })}
+            onChange={(event) => patch({ donationYear: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })}
           />
         </div>
         <div>

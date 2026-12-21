@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { IndexRedirect } from "@/components/index-redirect";
+import { RootRedirect } from "@/components/index-redirect";
 
-export default function IndexPage() {
+export default function RootPage() {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-canvas" />}>
-      <IndexRedirect />
+      <RootRedirect />
     </Suspense>
   );
 }

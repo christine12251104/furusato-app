@@ -7,7 +7,7 @@ import { CalendarIcon, CheckIcon, ChevronRightIcon, CloseIcon, SparkleIcon } fro
 import { Card, FieldLabel, GhostButton, PageIntro, PrimaryButton, TextArea, TextField } from "@/components/ui";
 import type { DonationFormValues } from "@/lib/types";
 
-export const emptyDonationForm = (): DonationFormValues => ({
+export const createEmptyDonationForm = (): DonationFormValues => ({
   date: "",
   municipality: "",
   amount: "",
@@ -18,7 +18,7 @@ export const emptyDonationForm = (): DonationFormValues => ({
   memo: "",
 });
 
-function todayIso() {
+function todayLocalDate() {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
@@ -27,8 +27,8 @@ function todayIso() {
 
 function validate(values: DonationFormValues) {
   const errors: Partial<Record<keyof DonationFormValues, string>> = {};
-  if (!values.date) errors.date = "寄附日付を入力してください";
-  else if (values.date > todayIso()) errors.date = "未来の日付は登録できません";
+  if (!values.date) errors.date = "寄附日を入力してください";
+  else if (values.date > todayLocalDate()) errors.date = "未来の日付は登録できません";
   if (!values.municipality.trim()) errors.municipality = "自治体を入力してください";
   const amount = Number(values.amount.replace(/,/g, ""));
   if (!values.amount || !Number.isFinite(amount) || amount <= 0) {
@@ -111,13 +111,13 @@ export function DonationForm({
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card className="flex flex-col gap-[18px] p-5">
           <div>
-            <FieldLabel required>寄附日付</FieldLabel>
+            <FieldLabel required>寄附日</FieldLabel>
             <div className="relative">
               <CalendarIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
               <TextField
                 type="date"
                 required
-                max={todayIso()}
+                max={todayLocalDate()}
                 value={values.date}
                 onChange={(event) => update("date", event.target.value)}
                 className="pl-10"
@@ -243,7 +243,9 @@ export function DonationForm({
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/95 px-4 pt-4 pb-4 md:static md:border-0 md:bg-transparent md:px-0 md:pt-2">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <p className="hidden text-sm text-muted md:block">必須項目を入力してから登録してください</p>
+          <p className="hidden text-sm text-muted md:block">
+            {onDelete ? "必須項目を入力してから更新してください" : "必須項目を入力してから登録してください"}
+          </p>
           <div className="flex flex-col gap-3 md:flex-row">
             <Link href={cancelHref} className="hidden md:inline-flex">
               <GhostButton type="button">キャンセル</GhostButton>

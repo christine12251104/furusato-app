@@ -8,7 +8,7 @@ import { useApp } from "@/lib/app-context";
 
 export function SignInScreen() {
   const router = useRouter();
-  const { ready, authReady, authUser, signIn } = useApp();
+  const { hydrated, authReady, authUser, signIn } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -63,7 +63,7 @@ export function SignInScreen() {
           />
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <PrimaryButton type="submit" disabled={!ready || submitting}>
+        <PrimaryButton type="submit" disabled={!hydrated || submitting}>
             ログインする
           </PrimaryButton>
       </form>
@@ -75,7 +75,7 @@ export function SignInScreen() {
 
 export function SignUpScreen() {
   const router = useRouter();
-  const { ready, authReady, authUser, signUp } = useApp();
+  const { hydrated, authReady, authUser, signUp } = useApp();
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -190,7 +190,7 @@ export function SignUpScreen() {
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {notice ? <p className="text-sm font-medium text-accent">{notice}</p> : null}
-        <PrimaryButton type="submit" disabled={!ready || submitting}>
+        <PrimaryButton type="submit" disabled={!hydrated || submitting}>
             新規登録する
           </PrimaryButton>
       </form>

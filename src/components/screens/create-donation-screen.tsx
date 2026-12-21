@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DonationForm, emptyDonationForm } from "@/components/donation-form";
+import { DonationForm, createEmptyDonationForm } from "@/components/donation-form";
 import { createDonation } from "@/lib/donations-db";
 import type { DonationFormValues } from "@/lib/types";
 
@@ -48,8 +48,8 @@ export function CreateDonationScreen() {
         </p>
       ) : null}
       <DonationForm
-        title="新規登録"
-        initial={emptyDonationForm()}
+        title="寄附登録"
+        initial={createEmptyDonationForm()}
         submitLabel={saving ? "保存中..." : "登録する"}
         cancelHref="/donations"
         showAssist

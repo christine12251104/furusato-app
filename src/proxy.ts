@@ -16,6 +16,7 @@ export async function proxy(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
+      // 先にレスポンスを作り直してから Cookie を付けます。作り直す前に付けた Set-Cookie は失われます。
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
@@ -31,6 +32,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  // 戻り値は使わない。セッションの期限を確認し、更新された Cookie をこのレスポンスへ載せるために呼ぶ。
   await supabase.auth.getUser();
 
   return response;

@@ -1,12 +1,25 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CloseIcon, SparkleIcon } from "@/components/icons";
 import { PrimaryButton } from "@/components/ui";
-import { parseDonationEmail } from "@/lib/parse-email";
+import { extractDonationResponseSchema } from "@/lib/donation-extract";
 import type { DonationFormValues } from "@/lib/types";
 
 const MAX_LENGTH = 5000;
+
+type ExtractResponse = { values: Partial<DonationFormValues> };
+
+function isExtractResponse(data: unknown): data is ExtractResponse {
+  return extractDonationResponseSchema.safeParse(data).success;
+}
+
+function errorMessageFrom(data: unknown) {
+  if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string" && data.message) {
+    return data.message;
+  }
+  return "読み取りに失敗しました。時間をおいて、もう一度お試しください。";
+}
 
 export function AiAssistDialog({
   open,
@@ -18,17 +31,65 @@ export function AiAssistDialog({
   onApply: (values: Partial<DonationFormValues>) => void;
 }) {
   const titleId = useId();
-  const [email, setEmail] = useState("");
+  const [emailBody, setEmailBody] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const closeDialog = useCallback(() => {
+    requestIdRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    onClose();
+  }, [onClose]);
+
+  async function extractDonationFromEmail() {
+    if (loading) return;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/extract-donation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emailBody }),
+        signal: controller.signal,
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (requestId !== requestIdRef.current) return;
+      if (!response.ok || !isExtractResponse(data)) {
+        setError(errorMessageFrom(data));
+        return;
+      }
+      onApply(data.values);
+      setEmailBody("");
+      closeDialog();
+    } catch (caught) {
+      if (requestId !== requestIdRef.current) return;
+      if (caught instanceof DOMException && caught.name === "AbortError") return;
+      setError("通信できませんでした。接続を確認して、もう一度お試しください。");
+    } finally {
+      if (requestId === requestIdRef.current) {
+        abortRef.current = null;
+        setLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") closeDialog();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, open]);
+  }, [closeDialog, open]);
 
   if (!open) return null;
 
@@ -44,7 +105,7 @@ export function AiAssistDialog({
           <h2 id={titleId} className="text-[19px] font-bold text-ink">
             AIアシスト
           </h2>
-          <button type="button" aria-label="閉じる" onClick={onClose} className="absolute right-0 text-muted">
+          <button type="button" aria-label="閉じる" onClick={closeDialog} className="absolute right-0 text-muted">
             <CloseIcon className="size-5" />
           </button>
         </div>
@@ -56,21 +117,21 @@ export function AiAssistDialog({
         </label>
         <textarea
           id="assist-email"
-          value={email}
+          value={emailBody}
           maxLength={MAX_LENGTH}
           onChange={(event) => {
-            setEmail(event.target.value);
+            setEmailBody(event.target.value);
             setError("");
           }}
           placeholder={"ここに注文完了メールの本文を貼り付けてください\n（例）楽天ふるさと納税、さとふる、ふるなび等の\n注文完了メール"}
           className="mt-2 h-36 w-full resize-none rounded-[9px] border border-line px-3.5 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent"
         />
         <p className="mt-1 text-right text-sm text-muted">
-          {email.length.toLocaleString("ja-JP")} / {MAX_LENGTH.toLocaleString("ja-JP")} 文字
+          {emailBody.length.toLocaleString("ja-JP")} / {MAX_LENGTH.toLocaleString("ja-JP")} 文字
         </p>
         <div className="mt-3 rounded-xl bg-blush p-4 text-sm leading-relaxed text-[#666]">
           <p className="font-bold text-accent">読み取り対象の項目</p>
-          <p className="mt-2">・寄附日付　　・自治体名　　・寄附金額</p>
+          <p className="mt-2">・寄附日　　・自治体名　　・寄附金額</p>
           <p>・返礼品の有無　・返礼品名　・到着予定日</p>
           <p>・ポータルサイト</p>
         </div>
@@ -78,21 +139,13 @@ export function AiAssistDialog({
         <PrimaryButton
           type="button"
           className="mt-4 w-full gap-2"
-          onClick={() => {
-            const parsed = parseDonationEmail(email);
-            if (Object.keys(parsed).length === 0) {
-              setError("日付・金額・自治体などを読み取れませんでした。本文を確認してください。");
-              return;
-            }
-            onApply(parsed);
-            setEmail("");
-            onClose();
-          }}
+          disabled={loading}
+          onClick={() => void extractDonationFromEmail()}
         >
           <SparkleIcon className="size-[19px]" />
-          AIで読み取る
+          {loading ? "読み取り中..." : "AIで読み取る"}
         </PrimaryButton>
-        <button type="button" onClick={onClose} className="mt-4 py-2 text-[15px] font-medium text-muted">
+        <button type="button" onClick={closeDialog} className="mt-4 py-2 text-[15px] font-medium text-muted">
           キャンセル
         </button>
       </div>

@@ -5,12 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CalendarIcon, MapPinIcon } from "@/components/icons";
 import { Card, PageIntro, PrimaryButton } from "@/components/ui";
-import { useApp } from "@/lib/app-context";
+import { getAnnualSettings } from "@/lib/annual-settings-db";
 import { getDonation, updateDonation } from "@/lib/donations-db";
-import { applicationDetailLabel, formatDate, formatYen } from "@/lib/format";
-import type { ApplicationStatus, DeliveryStatus, Donation, Settings } from "@/lib/types";
+import { applicationDetailLabel, donationYear, formatDate, formatYen } from "@/lib/format";
+import { defaultAnnualSettings, type AnnualSettings, type ApplicationStatus, type DeliveryStatus, type Donation } from "@/lib/types";
 
-function Steps<T extends string>({
+function StatusToggle<T extends string>({
   value,
   options,
   onChange,
@@ -50,7 +50,7 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
   arrived: "到着済",
 };
 
-function StatusEditor({ donation, settings }: { donation: Donation; settings: Settings }) {
+function StatusEditor({ donation, annualSettings }: { donation: Donation; annualSettings: AnnualSettings }) {
   const router = useRouter();
   const savingRef = useRef(false);
   const [applicationStatus, setApplicationStatus] = useState(donation.applicationStatus);
@@ -68,18 +68,18 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
   const deliveryChanged = donation.hasGift && deliveryStatus !== donation.deliveryStatus;
   const changes = [
     applicationChanged
-      ? `${applicationDetailLabel(settings)}: ${applicationLabels[donation.applicationStatus]} → ${applicationLabels[applicationStatus]}`
+      ? `${applicationDetailLabel(annualSettings)}: ${applicationLabels[donation.applicationStatus]} → ${applicationLabels[applicationStatus]}`
       : null,
     deliveryChanged
-      ? `返礼品配送状況: ${deliveryLabels[donation.deliveryStatus]} → ${deliveryLabels[deliveryStatus]}`
+      ? `返礼品の到着状況: ${deliveryLabels[donation.deliveryStatus]} → ${deliveryLabels[deliveryStatus]}`
       : null,
   ].filter((change): change is string => change !== null);
 
   return (
     <>
       <div>
-        <p className="mb-2 text-xs font-medium text-muted">{applicationDetailLabel(settings)}</p>
-        <Steps<ApplicationStatus>
+        <p className="mb-2 text-xs font-medium text-muted">{applicationDetailLabel(annualSettings)}</p>
+        <StatusToggle<ApplicationStatus>
           value={applicationStatus}
           options={[
             { value: "unsubmitted", label: "未申請" },
@@ -96,8 +96,8 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
         <>
           <div className="h-px bg-line" />
           <div>
-            <p className="mb-2 text-xs font-medium text-muted">返礼品配送状況</p>
-            <Steps<DeliveryStatus>
+            <p className="mb-2 text-xs font-medium text-muted">返礼品の到着状況</p>
+            <StatusToggle<DeliveryStatus>
               value={deliveryStatus}
               options={[
                 { value: "pending", label: "未着" },
@@ -160,15 +160,26 @@ function StatusEditor({ donation, settings }: { donation: Donation; settings: Se
 
 export function DonationDetailScreen() {
   const params = useParams<{ id: string }>();
-  const { settings, settingsLoading, settingsError } = useApp();
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [requestedId, setRequestedId] = useState(params.id);
+  const [annualSettings, setAnnualSettings] = useState<AnnualSettings>(defaultAnnualSettings);
+  const [annualSettingsLoading, setAnnualSettingsLoading] = useState(true);
+  const [annualSettingsError, setAnnualSettingsError] = useState("");
+  const [annualSettingsDonationId, setAnnualSettingsDonationId] = useState<string | null>(null);
 
   if (requestedId !== params.id) {
     setRequestedId(params.id);
     setLoading(true);
+    setAnnualSettingsLoading(true);
+    setAnnualSettingsError("");
+  }
+
+  if (donation && annualSettingsDonationId !== donation.id) {
+    setAnnualSettingsDonationId(donation.id);
+    setAnnualSettingsLoading(true);
+    setAnnualSettingsError("");
   }
 
   useEffect(() => {
@@ -188,6 +199,28 @@ export function DonationDetailScreen() {
       active = false;
     };
   }, [params.id]);
+
+  useEffect(() => {
+    if (!donation) return;
+    let active = true;
+    const year = donationYear(donation.date);
+    if (year === null) return;
+    getAnnualSettings(year).then((result) => {
+      if (!active) return;
+      const fallback = { ...defaultAnnualSettings, donationYear: year };
+      if (!result.ok) {
+        setAnnualSettings(fallback);
+        setAnnualSettingsError(result.message);
+      } else {
+        setAnnualSettings(result.data ?? fallback);
+        setAnnualSettingsError("");
+      }
+      setAnnualSettingsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [donation]);
 
   if (loading) {
     return <div className="px-4 py-10 text-sm text-muted md:px-10">読み込み中</div>;
@@ -223,7 +256,7 @@ export function DonationDetailScreen() {
         <div className="flex items-center justify-between">
           <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted">
             <CalendarIcon className="size-3.5" />
-            寄附日付
+            寄附日
           </p>
           <p className="font-numeric text-sm font-semibold text-ink">{formatDate(donation.date)}</p>
         </div>
@@ -244,14 +277,18 @@ export function DonationDetailScreen() {
 
       <Card className="flex flex-col gap-4 p-5">
         <h2 className="text-sm font-bold text-ink">ステータス</h2>
-        {settingsLoading ? (
-          <p className="text-sm text-muted">読み込み中</p>
-        ) : settingsError ? (
+        {donationYear(donation.date) === null ? (
           <p role="alert" className="text-sm text-danger">
-            {settingsError}
+            入力内容を確認してください
+          </p>
+        ) : annualSettingsLoading ? (
+          <p className="text-sm text-muted">読み込み中</p>
+        ) : annualSettingsError ? (
+          <p role="alert" className="text-sm text-danger">
+            {annualSettingsError}
           </p>
         ) : (
-          <StatusEditor key={donation.id} donation={donation} settings={settings} />
+          <StatusEditor key={donation.id} donation={donation} annualSettings={annualSettings} />
         )}
       </Card>
 

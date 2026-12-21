@@ -1,4 +1,4 @@
-import type { Settings } from "@/lib/types";
+import type { AnnualSettings } from "@/lib/types";
 
 export function formatYen(amount: number) {
   return `¥${amount.toLocaleString("ja-JP")}`;
@@ -11,20 +11,20 @@ export function formatDate(iso: string) {
   return `${year}/${month}/${day}`;
 }
 
-export function methodName(method: Settings["method"]) {
+export function methodName(method: AnnualSettings["method"]) {
   return method === "onestop" ? "ワンストップ" : "確定申告";
 }
 
-export function channelName(channel: Settings["channel"]) {
+export function channelName(channel: AnnualSettings["channel"]) {
   return channel === "paper" ? "紙" : "オンライン";
 }
 
-export function applicationBadge(settings: Settings) {
-  return `申請：${methodName(settings.method)} ／ ${channelName(settings.channel)}`;
+export function applicationBadge(annualSettings: AnnualSettings) {
+  return `申請：${methodName(annualSettings.method)} ／ ${channelName(annualSettings.channel)}`;
 }
 
-export function applicationDetailLabel(settings: Settings) {
-  return `${methodName(settings.method)}（${channelName(settings.channel)}）`;
+export function applicationDetailLabel(annualSettings: AnnualSettings) {
+  return `${methodName(annualSettings.method)}（${channelName(annualSettings.channel)}）`;
 }
 
 export function donationYear(date: string) {

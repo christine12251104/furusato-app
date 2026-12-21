@@ -16,6 +16,9 @@ export async function createClient() {
       getAll() {
         return cookieStore.getAll();
       },
+      // cookieStore は、同じリクエストの続きの処理が新しい Cookie を読めるようにします。
+      // responseHeaders は、ブラウザへ Set-Cookie を届けるため、呼び出し側の Response に載せます。
+      // Route Handler では cookies().set() だけでは、独自に作った Response へ Cookie が反映されません。
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value, options }) => {
           cookieStore.set(name, value, options);

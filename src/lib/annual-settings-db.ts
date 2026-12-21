@@ -3,15 +3,15 @@ import {
   AUTH_NETWORK_MESSAGE,
   donationYearFromInput,
   failureFrom,
-  inputResult,
+  invalidInputResult,
   networkResult,
-  settingsFromRow,
-  settingsToRow,
+  annualSettingsFromRow,
+  annualSettingsToRow,
 } from "@/lib/db-map";
 import { createClient } from "@/lib/supabase/client";
-import type { Settings } from "@/lib/types";
+import type { AnnualSettings } from "@/lib/types";
 
-async function requireUserId(): Promise<DbResult<string>> {
+async function getAuthenticatedUserId(): Promise<DbResult<string>> {
   try {
     const { data, error } = await createClient().auth.getUser();
     if (error || !data.user) return { ok: false, message: "ログインが必要です" };
@@ -22,14 +22,14 @@ async function requireUserId(): Promise<DbResult<string>> {
 }
 
 export async function listAnnualSettingYears(): Promise<DbResult<number[]>> {
-  const user = await requireUserId();
-  if (!user.ok) return user;
+  const userIdResult = await getAuthenticatedUserId();
+  if (!userIdResult.ok) return userIdResult;
 
   try {
     const { data, error } = await createClient()
       .from("annual_settings")
       .select("donation_year")
-      .eq("user_id", user.data);
+      .eq("user_id", userIdResult.data);
     if (error) return failureFrom(error, "read");
     const years: number[] = [];
     for (const row of data ?? []) {
@@ -42,35 +42,35 @@ export async function listAnnualSettingYears(): Promise<DbResult<number[]>> {
   }
 }
 
-export async function getAnnualSettings(donationYear: number): Promise<DbResult<Settings | null>> {
+export async function getAnnualSettings(donationYear: number): Promise<DbResult<AnnualSettings | null>> {
   const year = donationYearFromInput(donationYear);
-  if (year === null) return inputResult();
+  if (year === null) return invalidInputResult();
 
-  const user = await requireUserId();
-  if (!user.ok) return user;
+  const userIdResult = await getAuthenticatedUserId();
+  if (!userIdResult.ok) return userIdResult;
 
   try {
     const { data, error } = await createClient()
       .from("annual_settings")
       .select("*")
-      .eq("user_id", user.data)
+      .eq("user_id", userIdResult.data)
       .eq("donation_year", year)
       .maybeSingle();
     if (error) return failureFrom(error, "read");
     if (!data) return { ok: true, data: null };
-    const settings = settingsFromRow(data);
-    if (!settings) return inputResult();
-    return { ok: true, data: settings };
+    const annualSettings = annualSettingsFromRow(data);
+    if (!annualSettings) return invalidInputResult();
+    return { ok: true, data: annualSettings };
   } catch {
     return networkResult("read");
   }
 }
 
-export async function saveAnnualSettings(settings: Settings): Promise<DbResult<Settings>> {
-  const user = await requireUserId();
-  if (!user.ok) return user;
-  const row = settingsToRow(settings, user.data);
-  if (!row) return inputResult();
+export async function saveAnnualSettings(annualSettings: AnnualSettings): Promise<DbResult<AnnualSettings>> {
+  const userIdResult = await getAuthenticatedUserId();
+  if (!userIdResult.ok) return userIdResult;
+  const row = annualSettingsToRow(annualSettings, userIdResult.data);
+  if (!row) return invalidInputResult();
 
   try {
     const { data, error } = await createClient()
@@ -79,8 +79,9 @@ export async function saveAnnualSettings(settings: Settings): Promise<DbResult<S
       .select("*")
       .single();
     if (error) return failureFrom(error, "save");
-    const saved = settingsFromRow(data);
-    if (!saved) return inputResult();
+    if (!data) return invalidInputResult();
+    const saved = annualSettingsFromRow(data);
+    if (!saved) return invalidInputResult();
     return { ok: true, data: saved };
   } catch {
     return networkResult("save");

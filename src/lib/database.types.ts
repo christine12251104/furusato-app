@@ -1,14 +1,9 @@
-/**
- * int8。PostgREST は収まる値を number、それ以外を string で返す。
- */
-export type PgBigint = number | string;
-
 export type Database = {
   public: {
     Tables: {
       donations: {
         Row: {
-          id: PgBigint;
+          id: number;
           user_id: string;
           donation_date: string;
           municipality: string;
@@ -24,7 +19,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
-          id?: PgBigint;
+          id?: number;
           user_id: string;
           donation_date: string;
           municipality: string;
@@ -40,7 +35,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          id?: PgBigint;
+          id?: number;
           user_id?: string;
           donation_date?: string;
           municipality?: string;
@@ -55,21 +50,13 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "donations_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       annual_settings: {
         Row: {
           user_id: string;
           donation_year: number;
-          donation_limit: PgBigint;
+          donation_limit: number;
           filing_method: boolean;
           application_method: boolean;
           created_at: string;
@@ -78,7 +65,7 @@ export type Database = {
         Insert: {
           user_id: string;
           donation_year: number;
-          donation_limit: PgBigint;
+          donation_limit: number;
           filing_method: boolean;
           application_method: boolean;
           created_at?: string;
@@ -87,21 +74,13 @@ export type Database = {
         Update: {
           user_id?: string;
           donation_year?: number;
-          donation_limit?: PgBigint;
+          donation_limit?: number;
           filing_method?: boolean;
           application_method?: boolean;
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "annual_settings_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

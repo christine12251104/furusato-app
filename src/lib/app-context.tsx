@@ -7,7 +7,7 @@ import { donationYearFromInput, type DbResult } from "@/lib/db-map";
 import { listDonations } from "@/lib/donations-db";
 import { donationYear } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
-import { defaultSettings, type Settings } from "@/lib/types";
+import { defaultAnnualSettings, type AnnualSettings } from "@/lib/types";
 
 export type SignUpResult =
   | { status: "signed-in" }
@@ -39,45 +39,45 @@ function signUpErrorMessage(error: { code?: string; message?: string }) {
 }
 
 type AppContextValue = {
-  ready: boolean;
+  hydrated: boolean;
   authReady: boolean;
   authUser: User | null;
-  settings: Settings;
+  annualSettings: AnnualSettings;
   selectedYear: number | null;
-  settingsLoading: boolean;
-  settingsError: string;
+  annualSettingsLoading: boolean;
+  annualSettingsError: string;
   selectYear: (year: number) => void;
-  replaceSettings: (settings: Settings) => void;
+  replaceAnnualSettings: (annualSettings: AnnualSettings) => void;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, nickname: string) => Promise<SignUpResult>;
   signOut: () => Promise<SignOutResult>;
 };
 
-type AppState = {
-  settings: Settings;
+type AnnualSettingsState = {
+  annualSettings: AnnualSettings;
 };
 
-function emptyState(): AppState {
-  return { settings: defaultSettings };
+function defaultAnnualSettingsState(): AnnualSettingsState {
+  return { annualSettings: defaultAnnualSettings };
 }
 
-let current = emptyState();
+let current = defaultAnnualSettingsState();
 const listeners = new Set<() => void>();
-const serverSnapshot = emptyState();
+const serverSnapshot = defaultAnnualSettingsState();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-function writeSettings(settings: Settings) {
-  current = { ...getSnapshot(), settings };
+function writeAnnualSettings(annualSettings: AnnualSettings) {
+  current = { ...getSnapshot(), annualSettings };
   listeners.forEach((listener) => listener());
 }
 
-function settingsForYear(year: number, settings: Settings | null): Settings {
-  if (settings) return settings;
-  return { ...defaultSettings, fiscalYear: year };
+function annualSettingsForYear(year: number, annualSettings: AnnualSettings | null): AnnualSettings {
+  if (annualSettings) return annualSettings;
+  return { ...defaultAnnualSettings, donationYear: year };
 }
 
 function yearsFromDonations(donations: { date: string }[]) {
@@ -98,7 +98,7 @@ async function resolveInitialYear(): Promise<DbResult<number>> {
     ...(settingYears.ok ? settingYears.data : []),
     ...(donations.ok ? yearsFromDonations(donations.data) : []),
   ];
-  if (years.length === 0) return { ok: true, data: defaultSettings.fiscalYear };
+  if (years.length === 0) return { ok: true, data: defaultAnnualSettings.donationYear };
   return { ok: true, data: Math.max(...years) };
 }
 
@@ -117,42 +117,45 @@ function subscribeHydration() {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const ready = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
-  const [settingsLoading, setSettingsLoading] = useState(true);
-  const [settingsError, setSettingsError] = useState("");
-  const [yearForUserId, setYearForUserId] = useState<string | null>(null);
+  const [annualSettingsLoading, setAnnualSettingsLoading] = useState(true);
+  const [annualSettingsError, setAnnualSettingsError] = useState("");
+  const [selectedYearUserId, setSelectedYearUserId] = useState<string | null>(null);
+  // ログイン確認と年次設定の取得は非同期です。
+  // 画面を離れたり年を切り替えたりしたあと、古い応答が新しい状態を上書きしないよう、開始時の番号と一致する応答だけを採用します。
   const authGeneration = useRef(0);
-  const settingsGeneration = useRef(0);
-  const settingsUserId = authUser?.id ?? null;
+  const annualSettingsGeneration = useRef(0);
+  const annualSettingsUserId = authUser?.id ?? null;
 
-  if (authReady && yearForUserId !== settingsUserId) {
-    setYearForUserId(settingsUserId);
+  if (authReady && selectedYearUserId !== annualSettingsUserId) {
+    setSelectedYearUserId(annualSettingsUserId);
     setSelectedYear(null);
-    setSettingsLoading(settingsUserId !== null);
-    setSettingsError("");
+    setAnnualSettingsLoading(annualSettingsUserId !== null);
+    setAnnualSettingsError("");
   }
 
   function fetchAnnualSettings(year: number, generation: number, isActive: () => boolean) {
-    setSettingsLoading(true);
-    setSettingsError("");
+    setAnnualSettingsLoading(true);
+    setAnnualSettingsError("");
     getAnnualSettings(year).then((result) => {
-      if (!isActive() || settingsGeneration.current !== generation) return;
+      if (!isActive() || annualSettingsGeneration.current !== generation) return;
       if (!result.ok) {
-        setSettingsError(result.message);
-        setSettingsLoading(false);
+        setAnnualSettingsError(result.message);
+        setAnnualSettingsLoading(false);
         return;
       }
-      writeSettings(settingsForYear(year, result.data));
-      setSettingsError("");
-      setSettingsLoading(false);
+      writeAnnualSettings(annualSettingsForYear(year, result.data));
+      setAnnualSettingsError("");
+      setAnnualSettingsLoading(false);
     });
   }
 
   useEffect(() => {
+    // Supabase へ移す前にブラウザへ保存していたデータです。読む処理はないため、起動時に削除します。
     window.localStorage.removeItem("furulog-state-v1");
     window.localStorage.removeItem("furulog-selected-year");
   }, []);
@@ -164,6 +167,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      // 初回のログイン状態は直下の getUser() で確定する。ここでは INITIAL_SESSION を処理しない。
       if (!active || event === "INITIAL_SESSION") return;
       authGeneration.current += 1;
       setAuthUser(session?.user ?? null);
@@ -191,62 +195,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !settingsUserId) return;
+    if (!authReady || !annualSettingsUserId) return;
     let active = true;
-    const generation = settingsGeneration.current;
+    const generation = annualSettingsGeneration.current;
     resolveInitialYear().then((resolved) => {
-      if (!active || settingsGeneration.current !== generation) return;
-      const year = resolved.ok ? resolved.data : defaultSettings.fiscalYear;
+      if (!active || annualSettingsGeneration.current !== generation) return;
+      const year = resolved.ok ? resolved.data : defaultAnnualSettings.donationYear;
       setSelectedYear(year);
       if (!resolved.ok) {
-        setSettingsError(resolved.message);
-        setSettingsLoading(false);
+        setAnnualSettingsError(resolved.message);
+        setAnnualSettingsLoading(false);
         return;
       }
       getAnnualSettings(year).then((result) => {
-        if (!active || settingsGeneration.current !== generation) return;
+        if (!active || annualSettingsGeneration.current !== generation) return;
         if (!result.ok) {
-          setSettingsError(result.message);
-          setSettingsLoading(false);
+          setAnnualSettingsError(result.message);
+          setAnnualSettingsLoading(false);
           return;
         }
-        writeSettings(settingsForYear(year, result.data));
-        setSettingsError("");
-        setSettingsLoading(false);
+        writeAnnualSettings(annualSettingsForYear(year, result.data));
+        setAnnualSettingsError("");
+        setAnnualSettingsLoading(false);
       });
     });
     return () => {
       active = false;
     };
-  }, [authReady, settingsUserId]);
+  }, [authReady, annualSettingsUserId]);
 
   const value = useMemo<AppContextValue>(
     () => ({
-      ready,
+      hydrated,
       authReady,
       authUser,
-      settings: state.settings,
+      annualSettings: state.annualSettings,
       selectedYear,
-      settingsLoading,
-      settingsError,
+      annualSettingsLoading,
+      annualSettingsError,
       selectYear(year) {
         const valid = donationYearFromInput(year);
         if (valid === null) return;
-        if (valid === selectedYear && !settingsLoading && !settingsError) return;
-        settingsGeneration.current += 1;
-        const generation = settingsGeneration.current;
+        if (valid === selectedYear && !annualSettingsLoading && !annualSettingsError) return;
+        annualSettingsGeneration.current += 1;
+        const generation = annualSettingsGeneration.current;
         setSelectedYear(valid);
         fetchAnnualSettings(valid, generation, () => true);
       },
-      replaceSettings(settings) {
-        const year = donationYearFromInput(settings.fiscalYear);
-        settingsGeneration.current += 1;
-        writeSettings(settings);
+      replaceAnnualSettings(annualSettings) {
+        const year = donationYearFromInput(annualSettings.donationYear);
+        annualSettingsGeneration.current += 1;
+        writeAnnualSettings(annualSettings);
         if (year !== null) {
           setSelectedYear(year);
         }
-        setSettingsError("");
-        setSettingsLoading(false);
+        setAnnualSettingsError("");
+        setAnnualSettingsLoading(false);
       },
       async signIn(email, password) {
         const normalized = email.trim().toLowerCase();
@@ -290,7 +294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: true as const };
       },
     }),
-    [ready, authReady, authUser, state, selectedYear, settingsLoading, settingsError],
+    [hydrated, authReady, authUser, state, selectedYear, annualSettingsLoading, annualSettingsError],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

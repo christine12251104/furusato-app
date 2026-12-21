@@ -17,8 +17,8 @@ export type Donation = {
   deliveryStatus: DeliveryStatus;
 };
 
-export type Settings = {
-  fiscalYear: number;
+export type AnnualSettings = {
+  donationYear: number;
   limit: number;
   method: ApplicationMethod;
   channel: ApplicationChannel;
@@ -35,8 +35,8 @@ export type DonationFormValues = {
   memo: string;
 };
 
-export const defaultSettings: Settings = {
-  fiscalYear: 2026,
+export const defaultAnnualSettings: AnnualSettings = {
+  donationYear: 2026,
   limit: 60000,
   method: "onestop",
   channel: "paper",

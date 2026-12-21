@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/app-context";
 
-export function IndexRedirect() {
+export function RootRedirect() {
   const router = useRouter();
   const { authReady, authUser } = useApp();
 

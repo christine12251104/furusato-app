@@ -1,4 +1,8 @@
-import type { ApplicationChannel, ApplicationMethod, ApplicationStatus, DeliveryStatus, Donation, Settings } from "@/lib/types";
+import type { Database } from "@/lib/database.types";
+import type { AnnualSettings, ApplicationChannel, ApplicationMethod, ApplicationStatus, DeliveryStatus, Donation } from "@/lib/types";
+
+type DonationRow = Database["public"]["Tables"]["donations"]["Row"];
+type AnnualSettingsRow = Database["public"]["Tables"]["annual_settings"]["Row"];
 
 export type DbResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -39,6 +43,7 @@ export function donationIdToRoute(value: unknown): string | null {
 }
 
 export function donationYearFromInput(value: number): number | null {
+  // donation_year は smallint のため、上限は 32767。
   if (!Number.isSafeInteger(value) || value < 2000 || value > 32767) return null;
   return value;
 }
@@ -47,7 +52,7 @@ export function notFoundResult(): DbResult<never> {
   return { ok: false, message: NOT_FOUND_MESSAGE };
 }
 
-export function inputResult(): DbResult<never> {
+export function invalidInputResult(): DbResult<never> {
   return { ok: false, message: INPUT_MESSAGE };
 }
 
@@ -92,11 +97,12 @@ function textOrNull(value: unknown): string | null | undefined {
   return undefined;
 }
 
-function requiredText(value: unknown): string | null {
+function stringOrNull(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return value;
 }
 
+// bigint は文字列で返ることがある。JavaScript で安全に扱える整数だけを number にする。
 function safeInteger(value: unknown): number | null {
   if (typeof value === "number") {
     return Number.isSafeInteger(value) ? value : null;
@@ -159,29 +165,28 @@ export function donationToRow(input: DonationInput, userId: string): DonationWri
   };
 }
 
-export function donationFromRow(row: unknown): Donation | null {
+export function donationFromRow(row: DonationRow): Donation | null {
   if (typeof row !== "object" || row === null) return null;
-  const record = row as Record<string, unknown>;
-  const id = donationIdToRoute(record.id);
-  const date = requiredText(record.donation_date);
-  const municipality = requiredText(record.municipality);
-  const amount = safeInteger(record.donation_amount);
-  const giftName = textOrNull(record.gift_name);
-  const expectedArrival = textOrNull(record.expected_arrival_date);
-  const portal = textOrNull(record.portal_site);
-  const memo = textOrNull(record.memo);
-  const applicationStatus = applicationStatusFrom(record.application_completed);
-  const deliveryStatus = deliveryStatusFrom(record.gift_received);
+  const id = donationIdToRoute(row.id);
+  const date = stringOrNull(row.donation_date);
+  const municipality = stringOrNull(row.municipality);
+  const amount = safeInteger(row.donation_amount);
+  const giftName = textOrNull(row.gift_name);
+  const expectedArrival = textOrNull(row.expected_arrival_date);
+  const portal = textOrNull(row.portal_site);
+  const memo = textOrNull(row.memo);
+  const applicationStatus = applicationStatusFrom(row.application_completed);
+  const deliveryStatus = deliveryStatusFrom(row.gift_received);
   if (id === null || date === null || municipality === null || amount === null) return null;
   if (giftName === undefined || expectedArrival === undefined || portal === undefined || memo === undefined) return null;
-  if (typeof record.has_gift !== "boolean" || applicationStatus === null || deliveryStatus === null) return null;
+  if (typeof row.has_gift !== "boolean" || applicationStatus === null || deliveryStatus === null) return null;
 
   return {
     id,
     date,
     municipality,
     amount,
-    hasGift: record.has_gift,
+    hasGift: row.has_gift,
     giftName: giftName ?? "",
     expectedArrival: expectedArrival ?? "",
     portal: portal ?? "",
@@ -213,30 +218,29 @@ function channelFrom(value: unknown): ApplicationChannel | null {
   return null;
 }
 
-export function settingsToRow(settings: Settings, userId: string): AnnualSettingsWriteRow | null {
-  const donationYear = donationYearFromInput(settings.fiscalYear);
-  if (donationYear === null || !Number.isSafeInteger(settings.limit)) return null;
-  if (settings.method !== "onestop" && settings.method !== "tax-return") return null;
-  if (settings.channel !== "paper" && settings.channel !== "online") return null;
+export function annualSettingsToRow(annualSettings: AnnualSettings, userId: string): AnnualSettingsWriteRow | null {
+  const donationYear = donationYearFromInput(annualSettings.donationYear);
+  if (donationYear === null || !Number.isSafeInteger(annualSettings.limit)) return null;
+  if (annualSettings.method !== "onestop" && annualSettings.method !== "tax-return") return null;
+  if (annualSettings.channel !== "paper" && annualSettings.channel !== "online") return null;
 
   return {
     user_id: userId,
     donation_year: donationYear,
-    donation_limit: settings.limit,
-    filing_method: settings.method === "onestop",
-    application_method: settings.channel === "paper",
+    donation_limit: annualSettings.limit,
+    filing_method: annualSettings.method === "onestop",
+    application_method: annualSettings.channel === "paper",
   };
 }
 
-export function settingsFromRow(row: unknown): Settings | null {
+export function annualSettingsFromRow(row: AnnualSettingsRow): AnnualSettings | null {
   if (typeof row !== "object" || row === null) return null;
-  const record = row as Record<string, unknown>;
-  const fiscalYear = safeInteger(record.donation_year);
-  const limit = safeInteger(record.donation_limit);
-  const method = methodFrom(record.filing_method);
-  const channel = channelFrom(record.application_method);
-  if (fiscalYear === null || donationYearFromInput(fiscalYear) === null || limit === null) return null;
+  const donationYear = safeInteger(row.donation_year);
+  const limit = safeInteger(row.donation_limit);
+  const method = methodFrom(row.filing_method);
+  const channel = channelFrom(row.application_method);
+  if (donationYear === null || donationYearFromInput(donationYear) === null || limit === null) return null;
   if (method === null || channel === null) return null;
 
-  return { fiscalYear, limit, method, channel };
+  return { donationYear, limit, method, channel };
 }

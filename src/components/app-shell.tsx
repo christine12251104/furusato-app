@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeftIcon, CloseIcon, GiftIcon, HomeIcon, LogOutIcon, MenuIcon, PlusIcon, SettingsIcon, UserIcon } from "@/components/icons";
+import { ChevronLeftIcon, CloseIcon, GiftIcon, HomeIcon, LogOutIcon, MenuIcon, SettingsIcon, UserIcon } from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
 
-const SIDEBAR_NAV = [
+const APP_NAV = [
   { href: "/home", label: "ホーム", icon: HomeIcon },
   { href: "/donations", label: "寄附一覧", icon: GiftIcon },
 ];
@@ -18,6 +18,12 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function nicknameFromMetadata(metadata: unknown): string {
+  if (typeof metadata !== "object" || metadata === null || !("nickname" in metadata)) return "";
+  const nickname: unknown = metadata.nickname;
+  return typeof nickname === "string" ? nickname.trim() : "";
+}
+
 function chromeFor(pathname: string) {
   if (pathname === "/home") {
     return { title: "ホーム", menu: true, back: null as string | null, edit: null as string | null, fab: true };
@@ -26,7 +32,7 @@ function chromeFor(pathname: string) {
     return { title: "寄附一覧", menu: true, back: null, edit: null, fab: true };
   }
   if (pathname === "/donations/create") {
-    return { title: "新規登録", menu: false, back: "/donations", edit: null, fab: false };
+    return { title: "寄附登録", menu: false, back: "/donations", edit: null, fab: false };
   }
   if (pathname.endsWith("/edit")) {
     const id = pathname.split("/")[2];
@@ -43,10 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { authReady, authUser, signOut } = useApp();
-  const metadataNickname = authUser?.user_metadata.nickname;
-  const nickname =
-    (typeof metadataNickname === "string" ? metadataNickname.trim() : "") ||
-    "アカウント";
+  const nickname = nicknameFromMetadata(authUser?.user_metadata) || "アカウント";
   const chrome = chromeFor(pathname);
   const mobileDetailHeader = Boolean(chrome.back && chrome.edit);
   const mobileMenu = chrome.menu || mobileDetailHeader;
@@ -80,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("mousedown", closeOnOutside);
   }, [accountMenuOpen]);
 
-  async function logOut() {
+  async function handleSignOut() {
     if (signingOutRef.current) return;
     signingOutRef.current = true;
     setSigningOut(true);
@@ -106,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         role="menuitem"
         disabled={signingOut}
         className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm font-bold text-ink hover:bg-blush disabled:cursor-not-allowed disabled:opacity-60"
-        onClick={logOut}
+        onClick={handleSignOut}
       >
         <LogOutIcon className="size-4" />
         ログアウト
@@ -131,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
           <nav className="flex flex-col gap-2">
-            {SIDEBAR_NAV.map((item) => {
+            {APP_NAV.map((item) => {
               const active = isActive(pathname, item.href);
               const Icon = item.icon;
               return (
@@ -251,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
               <nav id="mobile-nav" className="absolute inset-x-0 top-full border-b border-line bg-white px-4 py-4 text-ink shadow-card">
                 <div className="flex flex-col gap-2">
-                  {SIDEBAR_NAV.map((item) => {
+                  {APP_NAV.map((item) => {
                     const active = isActive(pathname, item.href);
                     const Icon = item.icon;
                     return (
@@ -278,8 +281,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/donations/create"
             className="fixed right-4 bottom-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-bold text-white shadow-button md:hidden"
           >
-            <PlusIcon className="size-5" />
-            新規登録
+            ＋ 新規寄附を登録
           </Link>
         ) : null}
       </div>
