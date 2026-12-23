@@ -42,7 +42,9 @@ export async function listAnnualSettingYears(): Promise<DbResult<number[]>> {
   }
 }
 
-export async function getAnnualSettings(donationYear: number): Promise<DbResult<AnnualSettings | null>> {
+export async function getAnnualSettings(
+  donationYear: number,
+): Promise<DbResult<AnnualSettings | null>> {
   const year = donationYearFromInput(donationYear);
   if (year === null) return invalidInputResult();
 
@@ -66,7 +68,9 @@ export async function getAnnualSettings(donationYear: number): Promise<DbResult<
   }
 }
 
-export async function saveAnnualSettings(annualSettings: AnnualSettings): Promise<DbResult<AnnualSettings>> {
+export async function saveAnnualSettings(
+  annualSettings: AnnualSettings,
+): Promise<DbResult<AnnualSettings>> {
   const userIdResult = await getAuthenticatedUserId();
   if (!userIdResult.ok) return userIdResult;
   const row = annualSettingsToRow(annualSettings, userIdResult.data);

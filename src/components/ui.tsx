@@ -1,6 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  TextareaHTMLAttributes,
+} from "react";
 
 export function Logo({ size = "lg" }: { size?: "sm" | "lg" }) {
   const dimension = size === "sm" ? 32 : 72;
@@ -26,7 +31,9 @@ export function Logo({ size = "lg" }: { size?: "sm" | "lg" }) {
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[20px] border border-line bg-white shadow-card ${className}`}>{children}</section>
+    <section className={`rounded-[20px] border border-line bg-white shadow-card ${className}`}>
+      {children}
+    </section>
   );
 }
 
@@ -42,10 +49,7 @@ export function PrimaryButton({
   );
 }
 
-export function GhostButton({
-  className = "",
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function GhostButton({ className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       className={`inline-flex items-center justify-center rounded-full border border-line bg-white px-6 py-3 text-sm font-bold text-ink ${className}`}
@@ -54,10 +58,7 @@ export function GhostButton({
   );
 }
 
-export function TextField({
-  className = "",
-  ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       className={`w-full rounded-[10px] border border-line bg-white px-3.5 py-3 text-sm text-ink outline-none placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:border-[#e6e6e6] disabled:bg-[#f0f0f0] disabled:text-[#b3b3b3] disabled:placeholder:text-[#c8c8c8] ${className}`}
@@ -91,12 +92,18 @@ export function FieldLabel({
 }) {
   return (
     <div className="mb-2 flex items-center gap-1.5">
-      <span className={`text-[13px] font-bold ${muted ? "text-[#b3b3b3]" : "text-ink"}`}>{children}</span>
+      <span className={`text-[13px] font-bold ${muted ? "text-[#b3b3b3]" : "text-ink"}`}>
+        {children}
+      </span>
       {required ? (
-        <span className="rounded bg-blush px-1.5 py-0.5 text-[10px] font-bold text-accent">必須</span>
+        <span className="rounded bg-blush px-1.5 py-0.5 text-[10px] font-bold text-accent">
+          必須
+        </span>
       ) : null}
       {optional ? (
-        <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-bold text-muted">任意</span>
+        <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-bold text-muted">
+          任意
+        </span>
       ) : null}
     </div>
   );
@@ -104,7 +111,10 @@ export function FieldLabel({
 
 export function DetailLink({ href, children = "詳細へ" }: { href: string; children?: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-accent">
+    <Link
+      href={href}
+      className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-accent"
+    >
       {children}
       <span aria-hidden="true">›</span>
     </Link>

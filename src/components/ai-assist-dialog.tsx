@@ -15,7 +15,13 @@ function isExtractResponse(data: unknown): data is ExtractResponse {
 }
 
 function errorMessageFrom(data: unknown) {
-  if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string" && data.message) {
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "message" in data &&
+    typeof data.message === "string" &&
+    data.message
+  ) {
     return data.message;
   }
   return "読み取りに失敗しました。時間をおいて、もう一度お試しください。";
@@ -105,7 +111,12 @@ export function AiAssistDialog({
           <h2 id={titleId} className="text-[19px] font-bold text-ink">
             AIアシスト
           </h2>
-          <button type="button" aria-label="閉じる" onClick={closeDialog} className="absolute right-0 text-muted">
+          <button
+            type="button"
+            aria-label="閉じる"
+            onClick={closeDialog}
+            className="absolute right-0 text-muted"
+          >
             <CloseIcon className="size-5" />
           </button>
         </div>
@@ -123,7 +134,9 @@ export function AiAssistDialog({
             setEmailBody(event.target.value);
             setError("");
           }}
-          placeholder={"ここに注文完了メールの本文を貼り付けてください\n（例）楽天ふるさと納税、さとふる、ふるなび等の\n注文完了メール"}
+          placeholder={
+            "ここに注文完了メールの本文を貼り付けてください\n（例）楽天ふるさと納税、さとふる、ふるなび等の\n注文完了メール"
+          }
           className="mt-2 h-36 w-full resize-none rounded-[9px] border border-line px-3.5 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent"
         />
         <p className="mt-1 text-right text-sm text-muted">
@@ -145,7 +158,11 @@ export function AiAssistDialog({
           <SparkleIcon className="size-[19px]" />
           {loading ? "読み取り中..." : "AIで読み取る"}
         </PrimaryButton>
-        <button type="button" onClick={closeDialog} className="mt-4 py-2 text-[15px] font-medium text-muted">
+        <button
+          type="button"
+          onClick={closeDialog}
+          className="mt-4 py-2 text-[15px] font-medium text-muted"
+        >
           キャンセル
         </button>
       </div>

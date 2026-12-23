@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { User } from "@supabase/supabase-js";
 import { getAnnualSettings, listAnnualSettingYears } from "@/lib/annual-settings-db";
 import { donationYearFromInput, type DbResult } from "@/lib/db-map";
@@ -10,9 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 import { defaultAnnualSettings, type AnnualSettings } from "@/lib/types";
 
 export type SignUpResult =
-  | { status: "signed-in" }
-  | { status: "confirm-email" }
-  | { status: "error"; message: string };
+  { status: "signed-in" } | { status: "confirm-email" } | { status: "error"; message: string };
 
 export type SignOutResult = { ok: true } | { ok: false; message: string };
 
@@ -29,7 +35,11 @@ function isSignInNetworkFailure(error: unknown) {
 function signUpErrorMessage(error: { code?: string; message?: string }) {
   const code = error.code ?? "";
   const message = error.message ?? "";
-  if (code === "user_already_exists" || code === "email_exists" || /already registered|already exists/i.test(message)) {
+  if (
+    code === "user_already_exists" ||
+    code === "email_exists" ||
+    /already registered|already exists/i.test(message)
+  ) {
     return "このメールアドレスは登録済みです";
   }
   if (code === "over_request_rate_limit" || /rate limit/i.test(message)) {
@@ -75,7 +85,10 @@ function writeAnnualSettings(annualSettings: AnnualSettings) {
   listeners.forEach((listener) => listener());
 }
 
-function annualSettingsForYear(year: number, annualSettings: AnnualSettings | null): AnnualSettings {
+function annualSettingsForYear(
+  year: number,
+  annualSettings: AnnualSettings | null,
+): AnnualSettings {
   if (annualSettings) return annualSettings;
   return { ...defaultAnnualSettings, donationYear: year };
 }
@@ -117,7 +130,11 @@ function subscribeHydration() {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false,
+  );
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -279,7 +296,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (error) return { status: "error" as const, message: signUpErrorMessage(error) };
           if (!data.session) return { status: "confirm-email" as const };
         } catch {
-          return { status: "error" as const, message: "登録できませんでした。通信を確認してください" };
+          return {
+            status: "error" as const,
+            message: "登録できませんでした。通信を確認してください",
+          };
         }
         return { status: "signed-in" as const };
       },
@@ -294,7 +314,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: true as const };
       },
     }),
-    [hydrated, authReady, authUser, state, selectedYear, annualSettingsLoading, annualSettingsError],
+    [
+      hydrated,
+      authReady,
+      authUser,
+      state,
+      selectedYear,
+      annualSettingsLoading,
+      annualSettingsError,
+    ],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

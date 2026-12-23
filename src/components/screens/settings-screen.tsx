@@ -7,7 +7,12 @@ import { Card, FieldLabel, PageIntro, PrimaryButton, TextField } from "@/compone
 import { useApp } from "@/lib/app-context";
 import { getAnnualSettings, saveAnnualSettings } from "@/lib/annual-settings-db";
 import { createClient } from "@/lib/supabase/client";
-import { defaultAnnualSettings, type AnnualSettings, type ApplicationChannel, type ApplicationMethod } from "@/lib/types";
+import {
+  defaultAnnualSettings,
+  type AnnualSettings,
+  type ApplicationChannel,
+  type ApplicationMethod,
+} from "@/lib/types";
 
 function nicknameFromMetadata(metadata: unknown): string {
   if (typeof metadata !== "object" || metadata === null || !("nickname" in metadata)) return "";
@@ -155,7 +160,9 @@ export function SettingsScreen() {
           />
         </div>
         {nicknameMessage ? (
-          <p className={`text-sm ${nicknameFailed ? "text-danger" : "font-medium text-accent"}`}>{nicknameMessage}</p>
+          <p className={`text-sm ${nicknameFailed ? "text-danger" : "font-medium text-accent"}`}>
+            {nicknameMessage}
+          </p>
         ) : null}
         <PrimaryButton
           type="button"
@@ -177,7 +184,9 @@ export function SettingsScreen() {
             setSavingNickname(true);
             setNicknameMessage("");
             try {
-              const { error } = await createClient().auth.updateUser({ data: { nickname: trimmed } });
+              const { error } = await createClient().auth.updateUser({
+                data: { nickname: trimmed },
+              });
               if (error) {
                 setNicknameFailed(true);
                 setNicknameMessage("保存できませんでした。通信を確認してください");
@@ -201,78 +210,82 @@ export function SettingsScreen() {
       {loading ? (
         <p className="text-sm text-muted">読み込み中</p>
       ) : (
-      <>
-      {loadError ? (
-        <p role="alert" className="text-sm text-danger">
-          {loadError}
-        </p>
-      ) : null}
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
-          <FlagIcon className="size-4 text-accent" />
-          対象年・上限額の設定
-        </h2>
-        <div className="h-px bg-line" />
-        <div>
-          <FieldLabel>対象年</FieldLabel>
-          <TextField
-            inputMode="numeric"
-            value={draft.donationYear}
-            placeholder="例: 2026"
-            onChange={(event) => patch({ donationYear: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })}
-          />
-        </div>
-        <div>
-          <FieldLabel>寄附上限額</FieldLabel>
-          <TextField
-            inputMode="numeric"
-            value={draft.limit ? `¥${draft.limit.toLocaleString("ja-JP")}` : ""}
-            placeholder="¥60,000"
-            onChange={(event) => patch({ limit: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })}
-          />
-        </div>
-      </Card>
+        <>
+          {loadError ? (
+            <p role="alert" className="text-sm text-danger">
+              {loadError}
+            </p>
+          ) : null}
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+              <FlagIcon className="size-4 text-accent" />
+              対象年・上限額の設定
+            </h2>
+            <div className="h-px bg-line" />
+            <div>
+              <FieldLabel>対象年</FieldLabel>
+              <TextField
+                inputMode="numeric"
+                value={draft.donationYear}
+                placeholder="例: 2026"
+                onChange={(event) =>
+                  patch({ donationYear: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })
+                }
+              />
+            </div>
+            <div>
+              <FieldLabel>寄附上限額</FieldLabel>
+              <TextField
+                inputMode="numeric"
+                value={draft.limit ? `¥${draft.limit.toLocaleString("ja-JP")}` : ""}
+                placeholder="¥60,000"
+                onChange={(event) =>
+                  patch({ limit: Number(event.target.value.replace(/[^\d]/g, "")) || 0 })
+                }
+              />
+            </div>
+          </Card>
 
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
-          <FlagIcon className="size-4 text-accent" />
-          申請方法の選択
-        </h2>
-        <div className="h-px bg-line" />
-        <RadioCard
-          selected={draft.method === "onestop"}
-          title="ワンストップ特例制度"
-          description="確定申告が不要で、5自治体までの方に最適"
-          onSelect={() => patch({ method: "onestop" satisfies ApplicationMethod })}
-        />
-        <RadioCard
-          selected={draft.method === "tax-return"}
-          title="確定申告"
-          description="6自治体以上に寄附した方や自営業の方など"
-          onSelect={() => patch({ method: "tax-return" })}
-        />
-      </Card>
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+              <FlagIcon className="size-4 text-accent" />
+              申請方法の選択
+            </h2>
+            <div className="h-px bg-line" />
+            <RadioCard
+              selected={draft.method === "onestop"}
+              title="ワンストップ特例制度"
+              description="確定申告が不要で、5自治体までの方に最適"
+              onSelect={() => patch({ method: "onestop" satisfies ApplicationMethod })}
+            />
+            <RadioCard
+              selected={draft.method === "tax-return"}
+              title="確定申告"
+              description="6自治体以上に寄附した方や自営業の方など"
+              onSelect={() => patch({ method: "tax-return" })}
+            />
+          </Card>
 
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
-          <FlagIcon className="size-4 text-accent" />
-          申請手段の選択
-        </h2>
-        <div className="h-px bg-line" />
-        <RadioCard
-          selected={draft.channel === "paper"}
-          title="紙での申請"
-          description="申請書を印刷し、自治体に郵送します"
-          onSelect={() => patch({ channel: "paper" satisfies ApplicationChannel })}
-        />
-        <RadioCard
-          selected={draft.channel === "online"}
-          title="オンライン申請"
-          description="マイナンバーカード等を使用しスマホで完結"
-          onSelect={() => patch({ channel: "online" })}
-        />
-      </Card>
-      </>
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+              <FlagIcon className="size-4 text-accent" />
+              申請手段の選択
+            </h2>
+            <div className="h-px bg-line" />
+            <RadioCard
+              selected={draft.channel === "paper"}
+              title="紙での申請"
+              description="申請書を印刷し、自治体に郵送します"
+              onSelect={() => patch({ channel: "paper" satisfies ApplicationChannel })}
+            />
+            <RadioCard
+              selected={draft.channel === "online"}
+              title="オンライン申請"
+              description="マイナンバーカード等を使用しスマホで完結"
+              onSelect={() => patch({ channel: "online" })}
+            />
+          </Card>
+        </>
       )}
 
       <div className="sticky bottom-0 -mx-4 bg-white/95 px-4 pt-3 pb-4 shadow-[0_-1px_4px_rgba(0,0,0,0.06)] md:static md:mx-0 md:bg-transparent md:px-0 md:shadow-none">

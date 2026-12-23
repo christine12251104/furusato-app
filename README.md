@@ -112,6 +112,8 @@ npm run dev
 
 ```bash
 npm run lint
+npm run format
+npm run format:check
 npx tsc --noEmit
 npm run build
 ```

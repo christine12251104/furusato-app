@@ -4,7 +4,14 @@ type IconProps = SVGProps<SVGSVGElement>;
 
 function Icon({ children, ...props }: IconProps & { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" {...props}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+      {...props}
+    >
       {children}
     </svg>
   );
@@ -13,7 +20,10 @@ function Icon({ children, ...props }: IconProps & { children: React.ReactNode })
 export function LogOutIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M10 7V5.8A1.8 1.8 0 0 1 11.8 4h6.4A1.8 1.8 0 0 1 20 5.8v12.4a1.8 1.8 0 0 1-1.8 1.8h-6.4A1.8 1.8 0 0 1 10 18.2V17" strokeLinecap="round" />
+      <path
+        d="M10 7V5.8A1.8 1.8 0 0 1 11.8 4h6.4A1.8 1.8 0 0 1 20 5.8v12.4a1.8 1.8 0 0 1-1.8 1.8h-6.4A1.8 1.8 0 0 1 10 18.2V17"
+        strokeLinecap="round"
+      />
       <path d="M13.5 12H4M7 9l-3 3 3 3" strokeLinecap="round" strokeLinejoin="round" />
     </Icon>
   );
@@ -31,7 +41,10 @@ export function UserIcon(props: IconProps) {
 export function HomeIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" strokeLinejoin="round" />
+      <path
+        d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z"
+        strokeLinejoin="round"
+      />
     </Icon>
   );
 }
@@ -50,10 +63,7 @@ export function GiftIcon(props: IconProps) {
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path
-        d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"
-        strokeLinejoin="round"
-      />
+      <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" strokeLinejoin="round" />
       <path
         d="M19.4 13.1a7.7 7.7 0 0 0 .05-1.1 7.7 7.7 0 0 0-.05-1.1l1.85-1.44-1.9-3.29-2.28.92a7.2 7.2 0 0 0-1.9-1.1L14.7 3h-5.4l-.47 2.99a7.2 7.2 0 0 0-1.9 1.1l-2.28-.92-1.9 3.29L4.6 10.9a7.7 7.7 0 0 0-.05 1.1c0 .37.02.74.05 1.1l-1.85 1.44 1.9 3.29 2.28-.92c.57.45 1.21.82 1.9 1.1l.47 2.99h5.4l.47-2.99a7.2 7.2 0 0 0 1.9-1.1l2.28.92 1.9-3.29-1.85-1.44Z"
         strokeLinejoin="round"
@@ -83,13 +93,6 @@ export function MenuIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
-    </Icon>
-  );
-}
-export function PlusIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </Icon>
   );
 }

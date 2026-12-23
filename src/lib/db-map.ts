@@ -1,5 +1,12 @@
 import type { Database } from "@/lib/database.types";
-import type { AnnualSettings, ApplicationChannel, ApplicationMethod, ApplicationStatus, DeliveryStatus, Donation } from "@/lib/types";
+import type {
+  AnnualSettings,
+  ApplicationChannel,
+  ApplicationMethod,
+  ApplicationStatus,
+  DeliveryStatus,
+  Donation,
+} from "@/lib/types";
 
 type DonationRow = Database["public"]["Tables"]["donations"]["Row"];
 type AnnualSettingsRow = Database["public"]["Tables"]["annual_settings"]["Row"];
@@ -13,7 +20,8 @@ const INPUT_MESSAGE = "入力内容を確認してください";
 const READ_NETWORK_MESSAGE = "読み込めませんでした。通信を確認してください";
 const SAVE_NETWORK_MESSAGE = "保存できませんでした。通信を確認してください";
 const DELETE_NETWORK_MESSAGE = "削除できませんでした。通信を確認してください";
-export const AUTH_NETWORK_MESSAGE = "通信に失敗しました。ネットワークを確認してもう一度お試しください";
+export const AUTH_NETWORK_MESSAGE =
+  "通信に失敗しました。ネットワークを確認してもう一度お試しください";
 const NOT_FOUND_MESSAGE = "寄附が見つかりません";
 
 export type DbIo = "read" | "save" | "delete";
@@ -62,7 +70,10 @@ function networkMessage(operation: DbIo): string {
   return SAVE_NETWORK_MESSAGE;
 }
 
-export function dbFailureMessage(error: { code?: string; message?: string } | null, operation: DbIo): string {
+export function dbFailureMessage(
+  error: { code?: string; message?: string } | null,
+  operation: DbIo,
+): string {
   const code = error?.code ?? "";
   const message = error?.message ?? "";
   if (
@@ -73,13 +84,22 @@ export function dbFailureMessage(error: { code?: string; message?: string } | nu
   ) {
     return LOGIN_MESSAGE;
   }
-  if (code === "23502" || code === "23514" || code === "22P02" || code === "23503" || code === "22003") {
+  if (
+    code === "23502" ||
+    code === "23514" ||
+    code === "22P02" ||
+    code === "23503" ||
+    code === "22003"
+  ) {
     return INPUT_MESSAGE;
   }
   return networkMessage(operation);
 }
 
-export function failureFrom(error: { code?: string; message?: string } | null, operation: DbIo): DbResult<never> {
+export function failureFrom(
+  error: { code?: string; message?: string } | null,
+  operation: DbIo,
+): DbResult<never> {
   return { ok: false, message: dbFailureMessage(error, operation) };
 }
 
@@ -147,7 +167,8 @@ export function donationToRow(input: DonationInput, userId: string): DonationWri
   if (typeof input.giftName !== "string" || typeof input.expectedArrival !== "string") return null;
   if (typeof input.portal !== "string" || typeof input.memo !== "string") return null;
   if (typeof input.hasGift !== "boolean") return null;
-  if (input.applicationStatus !== "submitted" && input.applicationStatus !== "unsubmitted") return null;
+  if (input.applicationStatus !== "submitted" && input.applicationStatus !== "unsubmitted")
+    return null;
   if (input.deliveryStatus !== "arrived" && input.deliveryStatus !== "pending") return null;
 
   return {
@@ -178,8 +199,15 @@ export function donationFromRow(row: DonationRow): Donation | null {
   const applicationStatus = applicationStatusFrom(row.application_completed);
   const deliveryStatus = deliveryStatusFrom(row.gift_received);
   if (id === null || date === null || municipality === null || amount === null) return null;
-  if (giftName === undefined || expectedArrival === undefined || portal === undefined || memo === undefined) return null;
-  if (typeof row.has_gift !== "boolean" || applicationStatus === null || deliveryStatus === null) return null;
+  if (
+    giftName === undefined ||
+    expectedArrival === undefined ||
+    portal === undefined ||
+    memo === undefined
+  )
+    return null;
+  if (typeof row.has_gift !== "boolean" || applicationStatus === null || deliveryStatus === null)
+    return null;
 
   return {
     id,
@@ -218,7 +246,10 @@ function channelFrom(value: unknown): ApplicationChannel | null {
   return null;
 }
 
-export function annualSettingsToRow(annualSettings: AnnualSettings, userId: string): AnnualSettingsWriteRow | null {
+export function annualSettingsToRow(
+  annualSettings: AnnualSettings,
+  userId: string,
+): AnnualSettingsWriteRow | null {
   const donationYear = donationYearFromInput(annualSettings.donationYear);
   if (donationYear === null || !Number.isSafeInteger(annualSettings.limit)) return null;
   if (annualSettings.method !== "onestop" && annualSettings.method !== "tax-return") return null;
@@ -239,7 +270,8 @@ export function annualSettingsFromRow(row: AnnualSettingsRow): AnnualSettings | 
   const limit = safeInteger(row.donation_limit);
   const method = methodFrom(row.filing_method);
   const channel = channelFrom(row.application_method);
-  if (donationYear === null || donationYearFromInput(donationYear) === null || limit === null) return null;
+  if (donationYear === null || donationYearFromInput(donationYear) === null || limit === null)
+    return null;
   if (method === null || channel === null) return null;
 
   return { donationYear, limit, method, channel };

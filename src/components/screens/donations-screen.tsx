@@ -32,7 +32,13 @@ function compareDonations(a: Donation, b: Donation, key: SortKey, ascending: boo
   return a.date.localeCompare(b.date) * factor;
 }
 
-function StatusBadge({ children, tone }: { children: string; tone: "alert" | "neutral" | "plain" }) {
+function StatusBadge({
+  children,
+  tone,
+}: {
+  children: string;
+  tone: "alert" | "neutral" | "plain";
+}) {
   if (tone === "plain") {
     return <span className="text-xs font-medium text-muted">{children}</span>;
   }
@@ -51,7 +57,8 @@ export function DonationsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const statusFilter = statusFilterFrom(params.get("status"));
-  const { annualSettings, selectedYear, annualSettingsLoading, annualSettingsError, selectYear } = useApp();
+  const { annualSettings, selectedYear, annualSettingsLoading, annualSettingsError, selectYear } =
+    useApp();
   const [donations, setDonations] = useState<Donation[]>([]);
   const [settingYears, setSettingYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
@@ -198,14 +205,21 @@ export function DonationsScreen() {
             </p>
           ) : null}
 
-          <p className="mb-2 text-[11px] font-medium text-muted md:hidden">表は横にスクロールできます</p>
+          <p className="mb-2 text-[11px] font-medium text-muted md:hidden">
+            表は横にスクロールできます
+          </p>
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] border-collapse text-left text-[13px]">
                 <caption className="sr-only">寄附履歴</caption>
                 <thead>
                   <tr className="bg-blush-soft text-xs text-muted">
-                    <SortHeader label="寄附日" active={sortKey === "date"} ascending={sortAscending} onClick={() => toggleSort("date")} />
+                    <SortHeader
+                      label="寄附日"
+                      active={sortKey === "date"}
+                      ascending={sortAscending}
+                      onClick={() => toggleSort("date")}
+                    />
                     <SortHeader
                       label="自治体"
                       active={sortKey === "municipality"}
@@ -222,8 +236,18 @@ export function DonationsScreen() {
                       ascending={sortAscending}
                       onClick={() => toggleSort("amount")}
                     />
-                    <th scope="col" className="px-4 py-3 font-bold" title={annualSettingsLoading || annualSettingsError ? undefined : methodName(annualSettings.method)}>
-                      {annualSettingsLoading || annualSettingsError ? "申請" : methodName(annualSettings.method)}
+                    <th
+                      scope="col"
+                      className="px-4 py-3 font-bold"
+                      title={
+                        annualSettingsLoading || annualSettingsError
+                          ? undefined
+                          : methodName(annualSettings.method)
+                      }
+                    >
+                      {annualSettingsLoading || annualSettingsError
+                        ? "申請"
+                        : methodName(annualSettings.method)}
                     </th>
                     <th scope="col" className="px-4 py-3 font-bold">
                       返礼品到着
@@ -254,7 +278,10 @@ export function DonationsScreen() {
                     </tr>
                   ) : (
                     rows.map((item) => (
-                      <tr key={item.id} className="group relative cursor-pointer border-t border-line transition-colors duration-200 hover:bg-blush">
+                      <tr
+                        key={item.id}
+                        className="group relative cursor-pointer border-t border-line transition-colors duration-200 hover:bg-blush"
+                      >
                         <td className="px-4 py-3.5 font-numeric whitespace-nowrap text-ink">
                           <Link
                             href={`/donations/${item.id}`}
@@ -263,19 +290,27 @@ export function DonationsScreen() {
                           />
                           {formatDate(item.date)}
                         </td>
-                        <td className="max-w-40 px-4 py-3.5 font-bold text-ink">{item.municipality}</td>
-                        <td className="max-w-52 px-4 py-3.5 text-ink">{item.hasGift ? item.giftName || "未設定" : "なし"}</td>
+                        <td className="max-w-40 px-4 py-3.5 font-bold text-ink">
+                          {item.municipality}
+                        </td>
+                        <td className="max-w-52 px-4 py-3.5 text-ink">
+                          {item.hasGift ? item.giftName || "未設定" : "なし"}
+                        </td>
                         <td className="px-4 py-3.5 text-right font-numeric font-bold whitespace-nowrap text-ink">
                           {formatYen(item.amount)}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <StatusBadge tone={item.applicationStatus === "unsubmitted" ? "alert" : "neutral"}>
+                          <StatusBadge
+                            tone={item.applicationStatus === "unsubmitted" ? "alert" : "neutral"}
+                          >
                             {item.applicationStatus === "unsubmitted" ? "未申請" : "申請済"}
                           </StatusBadge>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           {item.hasGift ? (
-                            <StatusBadge tone={item.deliveryStatus === "pending" ? "alert" : "neutral"}>
+                            <StatusBadge
+                              tone={item.deliveryStatus === "pending" ? "alert" : "neutral"}
+                            >
                               {item.deliveryStatus === "pending" ? "未着" : "到着済"}
                             </StatusBadge>
                           ) : (
@@ -292,7 +327,9 @@ export function DonationsScreen() {
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-line px-4 py-3 text-xs text-muted">全{rows.length}件を表示</p>
+            <p className="border-t border-line px-4 py-3 text-xs text-muted">
+              全{rows.length}件を表示
+            </p>
           </Card>
         </>
       )}
@@ -314,7 +351,11 @@ function SortHeader({
   onClick: () => void;
 }) {
   return (
-    <th scope="col" className={`px-4 py-3 font-bold ${align === "right" ? "text-right" : "text-left"}`} aria-sort={active ? (ascending ? "ascending" : "descending") : "none"}>
+    <th
+      scope="col"
+      className={`px-4 py-3 font-bold ${align === "right" ? "text-right" : "text-left"}`}
+      aria-sort={active ? (ascending ? "ascending" : "descending") : "none"}
+    >
       <button
         type="button"
         onClick={onClick}

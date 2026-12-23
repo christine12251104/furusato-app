@@ -8,7 +8,13 @@ import { Card, PageIntro, PrimaryButton } from "@/components/ui";
 import { getAnnualSettings } from "@/lib/annual-settings-db";
 import { getDonation, updateDonation } from "@/lib/donations-db";
 import { applicationDetailLabel, donationYear, formatDate, formatYen } from "@/lib/format";
-import { defaultAnnualSettings, type AnnualSettings, type ApplicationStatus, type DeliveryStatus, type Donation } from "@/lib/types";
+import {
+  defaultAnnualSettings,
+  type AnnualSettings,
+  type ApplicationStatus,
+  type DeliveryStatus,
+  type Donation,
+} from "@/lib/types";
 
 function StatusToggle<T extends string>({
   value,
@@ -29,7 +35,9 @@ function StatusToggle<T extends string>({
             type="button"
             onClick={() => onChange(option.value)}
             className={`flex-1 rounded-full px-2.5 py-1.5 text-[11px] ${
-              active ? "bg-accent font-bold text-white" : "border border-line bg-canvas font-medium text-muted"
+              active
+                ? "bg-accent font-bold text-white"
+                : "border border-line bg-canvas font-medium text-muted"
             }`}
           >
             {option.label}
@@ -50,7 +58,13 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
   arrived: "到着済",
 };
 
-function StatusEditor({ donation, annualSettings }: { donation: Donation; annualSettings: AnnualSettings }) {
+function StatusEditor({
+  donation,
+  annualSettings,
+}: {
+  donation: Donation;
+  annualSettings: AnnualSettings;
+}) {
   const router = useRouter();
   const savingRef = useRef(false);
   const [applicationStatus, setApplicationStatus] = useState(donation.applicationStatus);
@@ -78,7 +92,9 @@ function StatusEditor({ donation, annualSettings }: { donation: Donation; annual
   return (
     <>
       <div>
-        <p className="mb-2 text-xs font-medium text-muted">{applicationDetailLabel(annualSettings)}</p>
+        <p className="mb-2 text-xs font-medium text-muted">
+          {applicationDetailLabel(annualSettings)}
+        </p>
         <StatusToggle<ApplicationStatus>
           value={applicationStatus}
           options={[
@@ -113,9 +129,7 @@ function StatusEditor({ donation, annualSettings }: { donation: Donation; annual
         </>
       ) : null}
       {changes.length > 0 ? (
-        <p className="text-xs leading-relaxed text-accent">
-          変更内容: {changes.join(" / ")}
-        </p>
+        <p className="text-xs leading-relaxed text-accent">変更内容: {changes.join(" / ")}</p>
       ) : null}
       {saveError ? <p className="text-xs text-danger">{saveError}</p> : null}
       <div className="flex justify-end">
@@ -271,7 +285,9 @@ export function DonationDetailScreen() {
         <div className="h-px bg-line" />
         <div>
           <p className="text-xs font-medium text-muted">寄附金額</p>
-          <p className="font-numeric mt-1 text-[32px] font-extrabold text-ink">{formatYen(donation.amount)}</p>
+          <p className="font-numeric mt-1 text-[32px] font-extrabold text-ink">
+            {formatYen(donation.amount)}
+          </p>
         </div>
       </Card>
 
@@ -304,7 +320,11 @@ export function DonationDetailScreen() {
               {index > 0 ? <div className="mb-2.5 h-px bg-line" /> : null}
               <div className="flex items-start justify-between gap-4">
                 <dt className="shrink-0 text-muted">{label}</dt>
-                <dd className={`text-right font-bold ${value === "未設定" ? "font-medium text-muted" : "text-ink"}`}>{value}</dd>
+                <dd
+                  className={`text-right font-bold ${value === "未設定" ? "font-medium text-muted" : "text-ink"}`}
+                >
+                  {value}
+                </dd>
               </div>
             </div>
           ))}

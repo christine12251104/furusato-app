@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeftIcon, CloseIcon, GiftIcon, HomeIcon, LogOutIcon, MenuIcon, SettingsIcon, UserIcon } from "@/components/icons";
+import {
+  ChevronLeftIcon,
+  CloseIcon,
+  GiftIcon,
+  HomeIcon,
+  LogOutIcon,
+  MenuIcon,
+  SettingsIcon,
+  UserIcon,
+} from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { useApp } from "@/lib/app-context";
 
@@ -11,7 +20,6 @@ const APP_NAV = [
   { href: "/home", label: "ホーム", icon: HomeIcon },
   { href: "/donations", label: "寄附一覧", icon: GiftIcon },
 ];
-
 
 function isActive(pathname: string, href: string) {
   if (href === "/home") return pathname === "/home";
@@ -26,7 +34,13 @@ function nicknameFromMetadata(metadata: unknown): string {
 
 function chromeFor(pathname: string) {
   if (pathname === "/home") {
-    return { title: "ホーム", menu: true, back: null as string | null, edit: null as string | null, fab: true };
+    return {
+      title: "ホーム",
+      menu: true,
+      back: null as string | null,
+      edit: null as string | null,
+      fab: true,
+    };
   }
   if (pathname === "/donations") {
     return { title: "寄附一覧", menu: true, back: null, edit: null, fab: true };
@@ -40,7 +54,13 @@ function chromeFor(pathname: string) {
   }
   if (pathname.startsWith("/donations/")) {
     const id = pathname.split("/")[2];
-    return { title: "寄附詳細", menu: false, back: "/donations", edit: `/donations/${id}/edit`, fab: false };
+    return {
+      title: "寄附詳細",
+      menu: false,
+      back: "/donations",
+      edit: `/donations/${id}/edit`,
+      fab: false,
+    };
   }
   return { title: "設定", menu: true, back: null, edit: null, fab: false };
 }
@@ -76,7 +96,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!accountMenuOpen) return;
     function closeOnOutside(event: MouseEvent) {
       const target = event.target as Node;
-      if (accountMenuRef.current?.contains(target) || mobileAccountRef.current?.contains(target)) return;
+      if (accountMenuRef.current?.contains(target) || mobileAccountRef.current?.contains(target))
+        return;
       setAccountMenuOpen(false);
     }
     document.addEventListener("mousedown", closeOnOutside);
@@ -100,7 +121,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const accountMenu = (className: string) => (
     <div role="menu" className={className}>
-      <Link href="/settings" role="menuitem" className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-ink hover:bg-blush">
+      <Link
+        href="/settings"
+        role="menuitem"
+        className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-ink hover:bg-blush"
+      >
         <SettingsIcon className="size-4" />
         設定
       </Link>
@@ -130,7 +155,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo size="sm" />
             <span>
               <span className="block text-lg font-extrabold leading-none text-ink">ふるログ</span>
-              <span className="mt-1 block text-[10px] font-medium text-muted">ふるさと納税管理</span>
+              <span className="mt-1 block text-[10px] font-medium text-muted">
+                ふるさと納税管理
+              </span>
             </span>
           </Link>
           <nav className="flex flex-col gap-2">
@@ -142,7 +169,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ${
-                    active ? "bg-blush font-bold text-accent" : "font-medium text-ink hover:bg-canvas"
+                    active
+                      ? "bg-blush font-bold text-accent"
+                      : "font-medium text-ink hover:bg-canvas"
                   }`}
                 >
                   <Icon className="size-4" />
@@ -155,7 +184,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div ref={accountMenuRef} className="relative border-t border-line pt-4">
           {accountMenuOpen
-            ? accountMenu("absolute right-0 bottom-full left-0 mb-2 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-card")
+            ? accountMenu(
+                "absolute right-0 bottom-full left-0 mb-2 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-card",
+              )
             : null}
           <button
             type="button"
@@ -203,28 +234,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <span className="size-9 shrink-0" />
             )}
-            <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold">{chrome.title}</h1>
+            <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold">
+              {chrome.title}
+            </h1>
             <div ref={mobileAccountRef} className="relative">
-                <button
-                  type="button"
-                  aria-label="アカウントメニュー"
-                  aria-haspopup="menu"
-                  aria-expanded={accountMenuOpen}
-                  onClick={() => {
-                    setAccountMenuOpen((open) => !open);
-                    setMenuOpen(false);
-                  }}
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/15"
-                >
-                  <UserIcon className="size-4" />
-                </button>
-                {accountMenuOpen
-                  ? accountMenu(
-                      mobileDetailHeader
-                        ? "absolute top-[7.25rem] right-0 z-50 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-card"
-                        : "absolute top-full right-0 z-50 mt-2 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-card",
-                    )
-                  : null}
+              <button
+                type="button"
+                aria-label="アカウントメニュー"
+                aria-haspopup="menu"
+                aria-expanded={accountMenuOpen}
+                onClick={() => {
+                  setAccountMenuOpen((open) => !open);
+                  setMenuOpen(false);
+                }}
+                className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/15"
+              >
+                <UserIcon className="size-4" />
+              </button>
+              {accountMenuOpen
+                ? accountMenu(
+                    mobileDetailHeader
+                      ? "absolute top-[7.25rem] right-0 z-50 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-card"
+                      : "absolute top-full right-0 z-50 mt-2 w-40 overflow-hidden rounded-xl border border-line bg-white py-1 text-ink shadow-card",
+                  )
+                : null}
             </div>
           </div>
           {mobileDetailHeader ? (
@@ -252,7 +285,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={`fixed inset-0 bg-ink/40 ${mobileDetailHeader ? "top-[115px]" : "top-14"}`}
                 onClick={() => setMenuOpen(false)}
               />
-              <nav id="mobile-nav" className="absolute inset-x-0 top-full border-b border-line bg-white px-4 py-4 text-ink shadow-card">
+              <nav
+                id="mobile-nav"
+                className="absolute inset-x-0 top-full border-b border-line bg-white px-4 py-4 text-ink shadow-card"
+              >
                 <div className="flex flex-col gap-2">
                   {APP_NAV.map((item) => {
                     const active = isActive(pathname, item.href);

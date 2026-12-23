@@ -93,24 +93,44 @@ export async function POST(request: Request) {
     try {
       parsedJson = JSON.parse(interaction.output_text ?? "");
     } catch {
-      return errorResponse("読み取り結果を解釈できませんでした。もう一度お試しください", 502, responseHeaders);
+      return errorResponse(
+        "読み取り結果を解釈できませんでした。もう一度お試しください",
+        502,
+        responseHeaders,
+      );
     }
 
     const parsed = extractedDonationSchema.safeParse(parsedJson);
     if (!parsed.success) {
-      return errorResponse("読み取り結果を解釈できませんでした。もう一度お試しください", 502, responseHeaders);
+      return errorResponse(
+        "読み取り結果を解釈できませんでした。もう一度お試しください",
+        502,
+        responseHeaders,
+      );
     }
 
     const values = toDonationFormValues(parsed.data);
     if (Object.keys(values).length === 0) {
-      return errorResponse("日付・金額・自治体などを読み取れませんでした。本文を確認してください", 422, responseHeaders);
+      return errorResponse(
+        "日付・金額・自治体などを読み取れませんでした。本文を確認してください",
+        422,
+        responseHeaders,
+      );
     }
 
     return jsonWithHeaders({ values }, 200, responseHeaders);
   } catch (error) {
     if (isRateLimited(error)) {
-      return errorResponse("読み取りの回数が上限に達しました。時間をおいてお試しください", 429, responseHeaders);
+      return errorResponse(
+        "読み取りの回数が上限に達しました。時間をおいてお試しください",
+        429,
+        responseHeaders,
+      );
     }
-    return errorResponse("読み取り結果を解釈できませんでした。もう一度お試しください", 502, responseHeaders);
+    return errorResponse(
+      "読み取り結果を解釈できませんでした。もう一度お試しください",
+      502,
+      responseHeaders,
+    );
   }
 }

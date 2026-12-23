@@ -3,8 +3,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AiAssistDialog } from "@/components/ai-assist-dialog";
-import { CalendarIcon, CheckIcon, ChevronRightIcon, CloseIcon, SparkleIcon } from "@/components/icons";
-import { Card, FieldLabel, GhostButton, PageIntro, PrimaryButton, TextArea, TextField } from "@/components/ui";
+import {
+  CalendarIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  SparkleIcon,
+} from "@/components/icons";
+import {
+  Card,
+  FieldLabel,
+  GhostButton,
+  PageIntro,
+  PrimaryButton,
+  TextArea,
+  TextField,
+} from "@/components/ui";
 import type { DonationFormValues } from "@/lib/types";
 
 export const createEmptyDonationForm = (): DonationFormValues => ({
@@ -132,7 +146,9 @@ export function DonationForm({
               placeholder="例: 北海道 上士幌町"
               onChange={(event) => update("municipality", event.target.value)}
             />
-            {errors.municipality ? <p className="mt-1 text-xs text-danger">{errors.municipality}</p> : null}
+            {errors.municipality ? (
+              <p className="mt-1 text-xs text-danger">{errors.municipality}</p>
+            ) : null}
           </div>
           <div>
             <FieldLabel required>寄附金額</FieldLabel>
@@ -199,7 +215,9 @@ export function DonationForm({
                 disabled={!values.hasGift}
                 onChange={(event) => update("giftName", event.target.value)}
               />
-              {errors.giftName ? <p className="mt-1 text-xs text-danger">{errors.giftName}</p> : null}
+              {errors.giftName ? (
+                <p className="mt-1 text-xs text-danger">{errors.giftName}</p>
+              ) : null}
             </div>
             <div>
               <FieldLabel optional={values.hasGift} muted={!values.hasGift}>
@@ -244,7 +262,9 @@ export function DonationForm({
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-canvas/95 px-4 pt-4 pb-4 md:static md:border-0 md:bg-transparent md:px-0 md:pt-2">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="hidden text-sm text-muted md:block">
-            {onDelete ? "必須項目を入力してから更新してください" : "必須項目を入力してから登録してください"}
+            {onDelete
+              ? "必須項目を入力してから更新してください"
+              : "必須項目を入力してから登録してください"}
           </p>
           <div className="flex flex-col gap-3 md:flex-row">
             <Link href={cancelHref} className="hidden md:inline-flex">
@@ -254,7 +274,11 @@ export function DonationForm({
               {submitLabel}
             </PrimaryButton>
             {onDelete ? (
-              <button type="button" onClick={onDelete} className="py-2 text-sm font-bold text-danger underline">
+              <button
+                type="button"
+                onClick={onDelete}
+                className="py-2 text-sm font-bold text-danger underline"
+              >
                 この寄附記録を削除する
               </button>
             ) : null}

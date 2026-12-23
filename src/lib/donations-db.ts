@@ -35,7 +35,10 @@ export async function listDonations(): Promise<DbResult<Donation[]>> {
   if (!userIdResult.ok) return userIdResult;
 
   try {
-    const { data, error } = await createClient().from("donations").select("*").eq("user_id", userIdResult.data);
+    const { data, error } = await createClient()
+      .from("donations")
+      .select("*")
+      .eq("user_id", userIdResult.data);
     if (error) return failureFrom(error, "read");
     if (!Array.isArray(data)) return invalidInputResult();
     const donations: Donation[] = [];
@@ -81,7 +84,11 @@ export async function createDonation(input: DonationInput): Promise<DbResult<Don
   if (!row.ok) return row;
 
   try {
-    const { data, error } = await createClient().from("donations").insert(row.data).select("*").single();
+    const { data, error } = await createClient()
+      .from("donations")
+      .insert(row.data)
+      .select("*")
+      .single();
     if (error) return failureFrom(error, "save");
     if (!data) return invalidInputResult();
     const donation = donationFromRow(data);
@@ -92,7 +99,10 @@ export async function createDonation(input: DonationInput): Promise<DbResult<Don
   }
 }
 
-export async function updateDonation(id: string, input: DonationInput): Promise<DbResult<Donation>> {
+export async function updateDonation(
+  id: string,
+  input: DonationInput,
+): Promise<DbResult<Donation>> {
   const numericId = donationIdFromRoute(id);
   if (numericId === null) return notFoundResult();
 

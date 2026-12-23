@@ -60,12 +60,7 @@ export function toDonationFormValues(extracted: ExtractedDonation): Partial<Dona
   if (municipality) values.municipality = municipality;
 
   const amount = extracted.amount;
-  if (
-    amount != null &&
-    Number.isInteger(amount) &&
-    amount > 0 &&
-    amount <= MAX_DONATION_AMOUNT
-  ) {
+  if (amount != null && Number.isInteger(amount) && amount > 0 && amount <= MAX_DONATION_AMOUNT) {
     values.amount = String(amount);
   }
 
