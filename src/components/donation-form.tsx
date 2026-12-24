@@ -256,9 +256,7 @@ export function DonationForm({
                 placeholder="例: さとふる、ふるなび など"
                 onChange={(event) => update("portal", event.target.value)}
               />
-              {errors.portal ? (
-                <p className="mt-1 text-xs text-danger">{errors.portal}</p>
-              ) : null}
+              {errors.portal ? <p className="mt-1 text-xs text-danger">{errors.portal}</p> : null}
             </div>
           </Card>
           <Card className="p-5">

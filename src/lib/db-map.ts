@@ -89,7 +89,8 @@ export function dbFailureMessage(
     code === "23514" ||
     code === "22P02" ||
     code === "23503" ||
-    code === "22003"
+    code === "22003" ||
+    code === "22001"
   ) {
     return INPUT_MESSAGE;
   }
