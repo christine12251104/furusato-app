@@ -44,12 +44,20 @@ function validate(values: DonationFormValues) {
   if (!values.date) errors.date = "寄附日を入力してください";
   else if (values.date > todayLocalDate()) errors.date = "未来の日付は登録できません";
   if (!values.municipality.trim()) errors.municipality = "自治体を入力してください";
+  else if (values.municipality.trim().length > 100) {
+    errors.municipality = "自治体名は100文字以内で入力してください";
+  }
   const amount = Number(values.amount.replace(/,/g, ""));
   if (!values.amount || !Number.isFinite(amount) || amount <= 0) {
     errors.amount = "寄附金額を入力してください";
   }
   if (values.hasGift && !values.giftName.trim()) {
     errors.giftName = "返礼品ありの場合は返礼品名を入力してください";
+  } else if (values.hasGift && values.giftName.trim().length > 255) {
+    errors.giftName = "返礼品名は255文字以内で入力してください";
+  }
+  if (values.portal.trim().length > 100) {
+    errors.portal = "ポータルサイト名は100文字以内で入力してください";
   }
   return errors;
 }
@@ -143,6 +151,7 @@ export function DonationForm({
             <FieldLabel required>自治体</FieldLabel>
             <TextField
               value={values.municipality}
+              maxLength={100}
               placeholder="例: 北海道 上士幌町"
               onChange={(event) => update("municipality", event.target.value)}
             />
@@ -211,6 +220,7 @@ export function DonationForm({
               </FieldLabel>
               <TextField
                 value={values.giftName}
+                maxLength={255}
                 placeholder="例: 十勝ハーブ牛ステーキセット"
                 disabled={!values.hasGift}
                 onChange={(event) => update("giftName", event.target.value)}
@@ -242,9 +252,13 @@ export function DonationForm({
               <FieldLabel optional>ポータルサイト</FieldLabel>
               <TextField
                 value={values.portal}
+                maxLength={100}
                 placeholder="例: さとふる、ふるなび など"
                 onChange={(event) => update("portal", event.target.value)}
               />
+              {errors.portal ? (
+                <p className="mt-1 text-xs text-danger">{errors.portal}</p>
+              ) : null}
             </div>
           </Card>
           <Card className="p-5">
